@@ -1,6 +1,6 @@
 // Judges a learner's spoken/typed Hindi with Gemini and returns short, specific feedback.
 // The app falls back to a rule-based grader if this endpoint fails, so learning never blocks on AI.
-const MODELS = [process.env.TEXT_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"].filter(Boolean);
+const MODELS = [process.env.TEXT_MODEL, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"].filter(Boolean);
 const MOVES = ["ask_price", "ask_total", "bargain", "accept", "other"];
 
 const SYSTEM = `You are a warm, precise Hindi tutor. The learner is an adult beginner from South India (they may speak Tamil, Telugu, Kannada, Malayalam) learning to shop in Hindi at a vegetable or fruit stall.
