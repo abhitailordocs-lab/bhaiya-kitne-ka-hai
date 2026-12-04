@@ -3,28 +3,29 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cut" />
-  <meta name="theme-color" content="#12121a" />
+  <meta name="theme-color" content="#101020" />
   <title>Bhaiya, kitne ka hai? · Ask prices in Hindi</title>
   <meta name="description" content="A 7-minute Hindi module: ask the price at a shop, understand the answer, and reply politely." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Hind:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="top">
     <div class="top-row">
       <button class="icon-btn" id="backBtn" aria-label="Back" hidden>
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <i data-lucide="chevron-left"></i>
       </button>
       <div class="progress" id="progress" aria-label="Progress" hidden></div>
-      <button class="script-toggle" id="scriptToggle" aria-pressed="true" title="Show or hide Hindi script">अ</button>
+      <button class="script-toggle" id="scriptToggle" aria-pressed="true" title="Show or hide Hindi script" aria-label="Hindi script"><span class="on">अ</span></button>
     </div>
     <div class="stage-label" id="stageLabel"></div>
   </header>
   <main id="app" tabindex="-1"></main>
   <footer class="bottom" id="bottom"></footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="vendor/lucide.min.js"></script>
   <script src="content.js"></script>
   <script src="app.js"></script>
 </body>

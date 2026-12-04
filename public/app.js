@@ -47,11 +47,16 @@
   const h = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 1800); }
-  const ICON_PLAY = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a4.5 4.5 0 010 7M18.5 6a8 8 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
-  const ICON_MIC = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+  const ic = (n) => `<i data-lucide="${n}"></i>`;
+  const WAVE = `<span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>`;
+  // Lucide line icons replace emoji; re-render icons whenever the screen changes.
+  let iconQueued = false;
+  new MutationObserver(() => { if (iconQueued) return; iconQueued = true; requestAnimationFrame(() => { iconQueued = false; if (window.lucide) lucide.createIcons(); }); }).observe(document.body, { childList: true, subtree: true });
+  const ICON_PLAY_OLD = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a4.5 4.5 0 010 7M18.5 6a8 8 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+  const ICON_MIC_OLD = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
   // Meera didi: one friendly tutor voice that speaks in easy Hinglish, like the learner's real-life helper.
-  const tutor = (html) => h(`<div class="tutor"><div class="ava" aria-hidden="true">👩🏽‍🏫</div><div class="say">${html}</div></div>`);
+  const tutor = (html) => h(`<div class="tutor"><div class="orb" aria-hidden="true"><i></i></div><div class="say"><div class="name">Meera, your tutor</div>${html}</div></div>`);
 
   function setBottom(buttons) {
     $bottom.innerHTML = "";
@@ -69,6 +74,10 @@
   // ---------------- audio: Gemini TTS via /api/tts (cached), browser voice as fallback ----------------
   const audioCache = new Map();
   const player = new Audio();
+  // The orb and waveforms react while Meera is speaking.
+  const speaking = (on) => document.body.classList.toggle("speaking", on);
+  player.addEventListener("playing", () => speaking(true));
+  ["ended", "pause", "error"].forEach((e) => player.addEventListener(e, () => { speaking(false); document.querySelectorAll(".big-play.active").forEach((b) => b.classList.remove("active")); }));
   let unlocked = false;
   function unlockAudio() { // iOS needs one user-gesture play before async playback works
     if (unlocked) return; unlocked = true;
@@ -94,6 +103,8 @@
   async function speak(line, slow = false, btn = null) {
     S.plays++; log("audio", { r: line.r, slow });
     btn && btn.classList.add("loading");
+    document.querySelectorAll(".big-play.active").forEach((b) => b.classList.remove("active"));
+    if (btn && btn.classList.contains("big-play")) btn.classList.add("active");
     try {
       const url = await getAudio(line.d, slow, line.v);
       player.src = url; player.playbackRate = 1;
@@ -107,6 +118,7 @@
     const u = new SpeechSynthesisUtterance(text); u.lang = "hi-IN"; u.rate = slow ? 0.6 : 0.9;
     const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith("hi"));
     if (v) u.voice = v;
+    u.onstart = () => speaking(true); u.onend = () => speaking(false);
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }
 
@@ -114,7 +126,7 @@
   function hindiBlock(line, { small = false, en = true, slowBtn = true } = {}) {
     const el = h(`<div class="hi ${small ? "sm" : ""}">
       <div class="hi-text"><div class="hi-r">${esc(line.r)}</div><div class="hi-d" lang="hi">${esc(line.d)}</div>${en && line.en ? `<div class="hi-en">${esc(line.en)}</div>` : ""}</div>
-      <div class="audio-btns"><button class="play" aria-label="Play audio">${ICON_PLAY}</button>${slowBtn ? `<button class="play slow" aria-label="Play slowly">slow</button>` : ""}</div>
+      <div class="audio-btns"><button class="play" aria-label="Play audio">${ic("volume-2")}</button>${slowBtn ? `<button class="play slow" aria-label="Play slowly">${ic("snail")} slow</button>` : ""}</div>
     </div>`);
     const [p, s] = el.querySelectorAll(".play");
     p.onclick = () => speak(line, false, p);
@@ -128,7 +140,7 @@
   // produceWidget: mic (if supported) + type box. Calls onSubmit(texts[]) with all recogniser alternatives.
   function produceWidget({ onSubmit, onReady = enableNext, placeholder = "Type it in English letters, e.g. Bhaiya…" }) {
     const wrap = h(`<div class="produce">
-      ${SR ? `<button class="mic" aria-label="Tap and speak">${ICON_MIC}</button><div class="mic-label">Tap and speak in Hindi</div><div class="or">or type it</div>` : ""}
+      ${SR ? `<button class="mic" aria-label="Tap and speak">${ic("mic")}</button><div class="mic-label">Tap and speak in Hindi</div><div class="or">or type it</div>` : ""}
       <input class="text-in" type="text" autocomplete="off" autocapitalize="sentences" placeholder="${esc(placeholder)}" />
       <div class="heard" hidden></div>
     </div>`);
@@ -152,8 +164,8 @@
             onReady(!!input.value.trim());
           };
           rec.onerror = (e) => { if (e.error === "not-allowed") toast("Mic blocked: type your answer instead"); };
-          rec.onend = () => { rec = null; mic.classList.remove("listening"); wrap.querySelector(".mic-label").textContent = "Tap and speak in Hindi"; };
-          rec.start(); log("mic_start");
+          rec.onend = () => { rec = null; document.body.classList.remove("listening"); mic.classList.remove("listening"); wrap.querySelector(".mic-label").textContent = "Tap and speak in Hindi"; };
+          rec.start(); document.body.classList.add("listening"); log("mic_start");
         } catch { toast("Mic not available: type instead"); }
       };
     }
@@ -219,10 +231,11 @@
     return { move: best, correct, feedback, better };
   }
 
-  function feedbackCard(res, { goodTitle = "Sahi! (Correct)", tryTitle = "Almost, try this" } = {}) {
-    const el = h(`<div class="feedback ${res.correct ? "good" : "try"}" role="status">
-      <div class="fb-title">${res.correct ? "✓ " + esc(goodTitle) : "↻ " + esc(tryTitle)}</div>
-      <div>${esc(res.feedback || "")}</div></div>`);
+  function fb(good, title, bodyHtml = "") {
+    return h(`<div class="feedback ${good ? "good" : "try"}" role="status"><div class="fb-ic" aria-hidden="true">${ic(good ? "check" : "rotate-ccw")}</div><div class="fb-title">${esc(title)}</div><div>${bodyHtml}</div></div>`);
+  }
+  function feedbackCard(res, { goodTitle = "Sahi! That works", tryTitle = "Almost. Try it like this" } = {}) {
+    const el = fb(res.correct, res.correct ? goodTitle : tryTitle, esc(res.feedback || ""));
     if (res.better && res.better.r) {
       const b = h(`<div class="better"><div class="small muted">${res.correct ? "Model answer" : "Say it like this"}</div></div>`);
       b.appendChild(hindiBlock(res.better, { small: true, slowBtn: false }));
@@ -234,11 +247,12 @@
   // ---------------- progress header ----------------
   const STAGES = ["Quick check", "Learn", "Practice", "Final check"];
   function setProgress(stage, frac, label) {
-    if (stage < 0) { $progress.hidden = true; $stage.textContent = label || ""; return; }
+    if (stage < 0) { $progress.hidden = true; $stage.innerHTML = label ? `<span>${esc(label)}</span>` : ""; return; }
     $progress.hidden = false;
     if (!$progress.children.length) STAGES.forEach(() => $progress.appendChild(h(`<div class="seg"><i></i></div>`)));
     [...$progress.children].forEach((seg, k) => { seg.firstChild.style.width = (k < stage ? 100 : k === stage ? Math.max(4, frac * 100) : 0) + "%"; });
-    $stage.textContent = label || STAGES[stage];
+    const [a, b] = (label || STAGES[stage]).split(" · ");
+    $stage.innerHTML = `<span>${esc(a)}</span><span>${esc(b || "")}</span>`;
   }
 
   // ---------------- router ----------------
@@ -255,17 +269,20 @@
     setProgress(-1, 0, "");
     const doneBefore = S.completedAt && Date.now() - S.completedAt > 6 * 3600 * 1000;
     $app.appendChild(h(`<div>
-      <div class="hero">
-        <div class="hero-emoji" aria-hidden="true">🍅🧅🥬</div>
+      <div class="welcome">
+        <div class="orb lg" aria-hidden="true"><i></i></div>
         <h1>Bhaiya, kitne ka hai?</h1>
-        <p class="muted">New to a Hindi-speaking city? In about 7 minutes, learn to <b>ask the price</b> at a shop, <b>understand the answer</b>, and <b>reply politely</b>.</p>
-        <div class="pill-row"><span class="pill">🎧 Listen</span><span class="pill">🗣️ Speak</span><span class="pill">No Hindi needed</span></div>
-        <div class="check-row"><span>Real shop Hindi</span><span>Speak out loud</span><span>No judgement</span></div>
+        <p class="lead">Just moved to a Hindi-speaking city? Learn to shop for vegetables in Hindi in about 7 minutes, with Meera, your voice tutor.</p>
+        <ul class="promise">
+          <li><span class="ic">${ic("message-circle-question")}</span><span><b>Ask the price</b><span class="s">One sentence that works at any stall</span></span></li>
+          <li><span class="ic">${ic("ear")}</span><span><b>Understand the answer</b><span class="s">Prices from ₹10 to ₹100, by ear</span></span></li>
+          <li><span class="ic">${ic("handshake")}</span><span><b>Bargain or buy</b><span class="s">Politely, like a local</span></span></li>
+        </ul>
       </div>
       ${doneBefore ? `<div class="card"><b>Welcome back!</b><p class="muted small">Take the 1-minute check to see what you still remember.</p><button class="btn btn-primary" id="recallBtn" style="width:100%">Take the 1-minute check</button></div>` : ""}
-      <p class="q-prompt">What's your first language?</p>
+      <p class="field-label">What's your first language?</p>
       <div class="chips" id="langs"></div>
-      <p class="q-prompt">How confident would you feel asking a price in Hindi right now?</p>
+      <p class="field-label">How confident would you feel asking a price in Hindi today?</p>
       <div class="scale" id="conf"></div>
       <div class="scale-ends"><span>Not at all</span><span>Very</span></div>
     </div>`));
@@ -298,9 +315,9 @@
     let plays = 0;
     const box = h(`<div></div>`);
     if (S.i === 0 && phase === "pre") box.appendChild(tutor(`Namaste! I'm <b>Meera didi</b>. Pehle ek quick check, just to see where you're starting.`));
-    if (S.i === 0 && phase === "pre") box.appendChild(h(`<div class="card small muted">5 quick questions to find your starting point. Nothing is graded. <b>“I'm not sure”</b> is a great answer: it helps us focus on what's new for you.</div>`));
+    if (S.i === 0 && phase === "pre") box.appendChild(h(`<p class="note">Five questions, nothing graded. Tap “I'm not sure” whenever you don't know. It helps Meera focus on what's new for you.</p>`));
     if (S.i === 0 && phase === "post") box.appendChild(tutor(`Final check! <b>Aap kar loge.</b> Answer like you're at a real stall.`));
-    if (S.i === 0 && phase === "post") box.appendChild(h(`<div class="card small muted">New shops, new prices. No hints this time. Answer the way you would at a real stall.</div>`));
+    if (S.i === 0 && phase === "post") box.appendChild(h(`<p class="note">New shops and new prices. No hints this time.</p>`));
     box.appendChild(h(`<div class="q-prompt">${esc(item.prompt)}</div>`));
     $app.appendChild(box);
 
@@ -311,7 +328,7 @@
     };
 
     if (item.type === "listen") {
-      const bp = h(`<button class="big-play"><span class="circle">${ICON_PLAY}</span><span>Play the shopkeeper<small>You can replay it</small></span></button>`);
+      const bp = h(`<button class="big-play"><span class="circle">${ic("volume-2")}</span><span>Play the shopkeeper<small>Replay as often as you like</small></span>${WAVE}</button>`);
       bp.onclick = () => { plays++; speak(item.audio, false, bp); };
       box.appendChild(bp);
       prefetch([item.audio]);
@@ -322,13 +339,13 @@
       const isPrice = item.options[0].label;
       const opts = h(`<div class="options ${isPrice ? "price-grid" : ""}"></div>`);
       const list = item.options.map((o, k) => ({ ...o, k }));
-      (isPrice ? list : shuffle(list)).forEach((o) => {
-        const b = h(`<button class="opt" aria-pressed="false">${o.label ? esc(o.label) : `<span>${esc(o.r)}</span>`}</button>`);
+      (isPrice ? list : shuffle(list)).forEach((o, idx) => {
+        const b = h(`<button class="opt" aria-pressed="false">${o.label ? esc(o.label) : `<span class="key">${"ABCD"[idx]}</span><span>${esc(o.r)}</span>`}</button>`);
         b.onclick = () => { choice = o; [...opts.children].forEach((c) => c.setAttribute("aria-pressed", c === b)); enableNext(true); };
         opts.appendChild(b);
       });
       if (phase !== "recall") {
-        const u = h(`<button class="opt unsure" aria-pressed="false">🤔 I'm not sure</button>`);
+        const u = h(`<button class="opt unsure" aria-pressed="false">${ic("circle-help")} I'm not sure</button>`);
         u.onclick = () => { choice = { unsure: true }; [...opts.children].forEach((c) => c.setAttribute("aria-pressed", c === u)); enableNext(true); };
         opts.appendChild(u);
       }
@@ -359,7 +376,7 @@
         record({ correct: !!res.correct, choice: texts[0], via, source: res.source, feedback: res.feedback, better: res.better });
       } });
       box.appendChild(pw);
-      const skip = h(`<button class="hint-btn" style="margin-top:14px">🤔 I don't know yet</button>`);
+      const skip = h(`<button class="hint-btn" style="margin-top:14px">${ic("circle-help")} I don't know yet</button>`);
       skip.onclick = () => record({ correct: false, unsure: true, choice: "unsure" });
       if (phase === "pre") box.appendChild(skip);
       setBottom([{ label: "Next", id: "nextBtn", disabled: true, onClick: () => pw.submit() }]);
@@ -377,7 +394,7 @@
   function preDone() {
     setProgress(0, 1, "Quick check · done");
     const sc = skillScores(S.pre, PRE_TEST);
-    const row = (k) => `<div class="review-item"><div style="display:flex;justify-content:space-between;align-items:center"><b>${SKILLS[k].name}</b>${sc[k] === 1 ? `<span class="tag ok">You know this</span>` : `<span class="tag no">We'll learn this</span>`}</div></div>`;
+    const row = (k) => `<div class="review-item"><div style="display:flex;justify-content:space-between;align-items:center"><b>${SKILLS[k].name}</b>${sc[k] === 1 ? `<span class="tag ok">${ic("check")} You know this</span>` : `<span class="tag no">We'll learn this</span>`}</div></div>`;
     $app.appendChild(h(`<div>
       <h2>Here's your starting point</h2>
       <p class="muted">Thanks for being honest. Here's what the next few minutes will focus on:</p>
@@ -399,15 +416,18 @@
     const pre = skillScores(S.pre, PRE_TEST);
     const known = card.skill && pre[card.skill] === 1;
     const box = h(`<div></div>`); $app.appendChild(box);
-    if (known) box.appendChild(h(`<div class="card small" style="background:var(--good-soft);border-color:#b7dfc1">✓ You got this right in the quick check. Quick refresher.</div>`));
+    if (known) box.appendChild(h(`<p class="note">You got this right in the quick check, so this is a refresher.</p>`));
     const next = (label = "Continue", disabled = false) => setBottom([{ label, id: "nextBtn", disabled, onClick: () => go("lesson", S.i + 1) }]);
 
     if (card.kind === "scene") {
-      box.appendChild(tutor(`<b>Chalo, market chalte hain!</b> 🛒`));
+      box.appendChild(tutor(`<b>Chalo, market chalte hain!</b> Let's go to the market.`));
       box.appendChild(h(`<div>
-        <div class="hero"><div class="hero-emoji" aria-hidden="true">🛒</div><h2 style="color:#fff">${esc(card.title)}</h2><p class="muted">${esc(card.body)}</p></div>
-        <div class="card"><div class="eyebrow" style="margin-top:0">By the end you can</div>
-          <p>🗣️ Ask <b>“how much is this?”</b></p><p>👂 Understand prices from <b>₹10 to ₹100</b></p><p>🤝 <b>Bargain</b> politely or <b>buy</b></p></div>
+        <h2>${esc(card.title)}</h2><p class="lead">${esc(card.body)}</p>
+        <ul class="promise">
+          <li><span class="ic">${ic("message-circle-question")}</span><span><b>Ask “how much is this?”</b></span></li>
+          <li><span class="ic">${ic("ear")}</span><span><b>Understand prices from ₹10 to ₹100</b></span></li>
+          <li><span class="ic">${ic("handshake")}</span><span><b>Bargain politely, or buy</b></span></li>
+        </ul>
       </div>`));
       next("Let's go");
     }
@@ -417,23 +437,23 @@
       box.appendChild(tutor(`One sentence works at almost every shop. <b>Pehle suniye</b> (listen first), then look at the parts.`));
       const c1 = h(`<div class="card"></div>`); c1.appendChild(hindiBlock(card.phrase)); box.appendChild(c1);
       const parts = h(`<div class="parts" aria-label="Word by word"></div>`);
-      card.breakdown.forEach((b) => { const p = h(`<button class="part"><b>${esc(b.r)}</b><span class="deva" lang="hi">${esc(b.d)}</span><span class="en">${esc(b.en)}</span></button>`); p.onclick = () => speak(b); parts.appendChild(p); });
-      box.appendChild(h(`<div class="eyebrow">Word by word · tap to hear</div>`)); box.appendChild(parts);
-      const tip = h(`<div class="card"><div class="eyebrow" style="margin-top:0">💡 Seller is a woman?</div></div>`);
+      card.breakdown.forEach((b) => { const p = h(`<button class="part"><span class="w"><b>${esc(b.r)}</b><span class="deva" lang="hi">${esc(b.d)}</span></span><span class="en">${esc(b.en)}</span></button>`); p.onclick = () => speak(b); parts.appendChild(p); });
+      box.appendChild(h(`<div class="eyebrow">Word by word (tap any part to hear it)</div>`)); box.appendChild(parts);
+      const tip = h(`<div class="card"><div class="eyebrow" style="margin-top:0">If the seller is a woman</div></div>`);
       tip.appendChild(hindiBlock(card.tip, { small: true })); box.appendChild(tip);
       // optional say-it-aloud
-      const say = h(`<div class="card"><div class="eyebrow" style="margin-top:0">🗣️ Now you say it</div><p class="small muted">Say it out loud. You'll get feedback straight away.</p></div>`);
-      const fb = h(`<div></div>`);
+      const say = h(`<div class="card"><div class="eyebrow" style="margin-top:0">Now you say it</div><p class="small muted">Say it out loud. You'll get feedback straight away.</p></div>`);
+      const fbx = h(`<div></div>`);
       const pw = produceWidget({ onReady: () => {}, onSubmit: async (texts) => {
-        fb.innerHTML = `<p class="muted"><span class="spinner"></span> Checking…</p>`;
+        fbx.innerHTML = `<p class="muted"><span class="spinner"></span> Checking…</p>`;
         const res = await evaluate("ask_price", "A male vegetable seller.", texts);
-        fb.innerHTML = ""; fb.appendChild(feedbackCard(res));
+        fbx.innerHTML = ""; fbx.appendChild(feedbackCard(res));
         S.lesson[card.id] = res.correct; save();
         log("lesson_try", { card: card.id, correct: res.correct, src: res.source });
       } });
       const checkBtn = h(`<button class="hint-btn" style="margin-top:10px">Check my answer</button>`);
       checkBtn.onclick = () => pw.submit();
-      say.append(pw, checkBtn, fb); box.appendChild(say);
+      say.append(pw, checkBtn, fbx); box.appendChild(say);
       next("Continue");
       prefetch(NUMBERS);
     }
@@ -446,24 +466,24 @@
       box.appendChild(grid);
       box.appendChild(h(`<p class="small muted" style="margin-top:12px">${esc(card.note)}</p>`));
       // listening drill with instant feedback
-      const drill = h(`<div class="card"><div class="eyebrow" style="margin-top:0">👂 Listen and tap the price</div></div>`);
+      const drill = h(`<div class="card"><div class="eyebrow" style="margin-top:0">Listen and tap the price</div></div>`);
       box.appendChild(drill);
       let k = 0, got = 0;
       const round = () => {
         drill.querySelectorAll(".round").forEach((r) => r.remove());
         if (k >= card.drill.length) {
-          drill.appendChild(h(`<div class="round feedback good"><div class="fb-title">✓ ${got} of ${card.drill.length} on the first try</div><div>${got >= 4 ? "Your ears are ready for the market." : "Tap the tiles above to listen again whenever you like."}</div></div>`));
+          const done = fb(true, `${got} of ${card.drill.length} on the first try`, got >= 4 ? "Your ears are ready for the market." : "Tap the number tiles to listen again whenever you like."); done.classList.add("round"); drill.appendChild(done);
           S.lesson[card.id] = got; save(); log("drill_done", { got }); enableNext(true); return;
         }
         const n = card.drill[k];
         const line = { r: cap(num(n).r) + " rupaye.", d: num(n).d + " रुपये।" };
         const r = h(`<div class="round"><p class="small muted">Round ${k + 1} of ${card.drill.length}</p></div>`);
-        const bp = h(`<button class="big-play"><span class="circle">${ICON_PLAY}</span><span>Play price</span></button>`); bp.onclick = () => speak(line, false, bp);
+        const bp = h(`<button class="big-play"><span class="circle">${ic("volume-2")}</span><span>Play the price</span>${WAVE}</button>`); bp.onclick = () => speak(line, false, bp);
         const choices = shuffle([n, ...shuffle(NUMBERS.map((x) => x.n).filter((x) => x !== n)).slice(0, 3)]);
         const opts = h(`<div class="options price-grid"></div>`);
         let first = true;
         choices.forEach((c) => { const b = h(`<button class="opt">₹${c}</button>`); b.onclick = () => {
-          if (c === n) { b.classList.add("correct"); if (first) got++; const f = h(`<div class="feedback good"><b>✓ ${esc(num(n).r)} = ₹${n}</b></div>`); r.appendChild(f); [...opts.children].forEach((o) => (o.disabled = true)); setTimeout(() => { k++; round(); }, 900); }
+          if (c === n) { b.classList.add("correct"); if (first) got++; const f = fb(true, `${cap(num(n).r)} = ₹${n}`); r.appendChild(f); [...opts.children].forEach((o) => (o.disabled = true)); setTimeout(() => { k++; round(); }, 900); }
           else { b.classList.add("wrong"); first = false; toast(`That was ${num(n).r}. Listen again`); }
         }; opts.appendChild(b); });
         r.append(bp, opts); drill.appendChild(r);
@@ -478,15 +498,15 @@
       const ch = card.check;
       const q = h(`<div class="card"><div class="eyebrow" style="margin-top:0">Quick check</div><div class="q-prompt" style="margin-top:6px">${esc(ch.prompt)}</div></div>`);
       const opts = h(`<div class="options"></div>`);
-      const fb = h(`<div></div>`);
+      const fbx = h(`<div></div>`);
       shuffle(ch.options).forEach((o) => { const b = h(`<button class="opt">${esc(o.r)}</button>`); b.onclick = () => {
         [...opts.children].forEach((c) => c.classList.remove("wrong"));
         b.classList.add(o.correct ? "correct" : "wrong");
-        fb.innerHTML = ""; fb.appendChild(h(`<div class="feedback ${o.correct ? "good" : "try"}"><div class="fb-title">${o.correct ? "✓ Right" : "↻ Not this one"}</div><div>${esc(o.why)}</div></div>`));
+        fbx.innerHTML = ""; fbx.appendChild(fb(!!o.correct, o.correct ? "Right" : "Not this one", esc(o.why)));
         if (o.correct) { [...opts.children].forEach((c) => (c.disabled = true)); enableNext(true); S.lesson[card.id] = true; save(); }
         log("lesson_check", { card: card.id, correct: !!o.correct });
       }; opts.appendChild(b); });
-      q.append(opts, fb); box.appendChild(q);
+      q.append(opts, fbx); box.appendChild(q);
       next("Start practice", true);
       prefetch(practiceShopkeeperLines());
     }
@@ -498,7 +518,7 @@
     setProgress(2, Math.min(1, P.step / 4), "Practice · at Ramesh bhaiya's stall");
     const SK = practiceShopkeeperLines();
     if (!P.log.length) P.log.push({ who: "them", line: SK[0] });
-    const box = h(`<div><h2>Your turn at the stall 🍅</h2></div>`);
+    const box = h(`<div><h2>Your turn at the stall</h2><div class="stall"><div class="avatar" aria-hidden="true">R</div><div><b>Ramesh bhaiya</b><span class="muted small">Sells tomatoes near your PG</span></div></div></div>`);
     box.appendChild(tutor(`Ramesh bhaiya sells tomatoes. <b>Bol ke dekho!</b> Talk to him like you would for real. Speak or type.`));
     const chat = h(`<div class="chat" aria-live="polite"></div>`);
     P.log.forEach((m) => {
@@ -514,36 +534,36 @@
     const autoplayLast = () => { const last = P.log[P.log.length - 1]; if (last.who === "them") speak(last.line); };
 
     if (P.done) {
-      area.appendChild(h(`<div class="feedback good"><div class="fb-title">🎉 You just bought tomatoes in Hindi</div><div>Asked the price, understood it, bargained, and accepted. Now let's see what stuck, in new situations.</div></div>`));
+      area.appendChild(fb(true, "You just bought tomatoes in Hindi", "You asked the price, understood it, bargained and accepted. Next, a final check in new situations."));
       setBottom([{ label: "Final check", onClick: () => go("postIntro") }]);
       return;
     }
     const step = PRACTICE.steps[P.step];
-    area.appendChild(h(`<div class="coach">👉 ${esc(step.coach)}</div>`));
+    area.appendChild(h(`<div class="coach">${ic("message-circle")} <span>${esc(step.coach)}</span></div>`));
 
     if (step.kind === "hear") {
       const opts = h(`<div class="options price-grid"></div>`);
-      const fb = h(`<div></div>`);
+      const fbx = h(`<div></div>`);
       [4, 14, 40, 400].forEach((n) => { const b = h(`<button class="opt">₹${n} / kilo</button>`); b.onclick = () => {
-        if (n === 40) { b.classList.add("correct"); fb.innerHTML = ""; fb.appendChild(h(`<div class="feedback good"><b>✓ Chaalees = 40.</b> ₹40 a kilo.</div>`)); log("practice", { step: step.id, correct: P.tries === 0 }); P.tries = 0; P.step++; save(); setTimeout(() => render(), 900); }
-        else { b.classList.add("wrong"); P.tries++; fb.innerHTML = ""; fb.appendChild(h(`<div class="feedback try"><b>↻ Listen again.</b> Tap the speaker on his message. Hint: chaalees.</div>`)); }
+        if (n === 40) { b.classList.add("correct"); fbx.innerHTML = ""; fbx.appendChild(fb(true, "Chaalees = 40", "₹40 a kilo.")); log("practice", { step: step.id, correct: P.tries === 0 }); P.tries = 0; P.step++; save(); setTimeout(() => render(), 900); }
+        else { b.classList.add("wrong"); P.tries++; fbx.innerHTML = ""; fbx.appendChild(fb(false, "Listen again", "Tap the speaker on his message. Hint: chaalees.")); }
       }; opts.appendChild(b); });
-      area.append(opts, fb);
+      area.append(opts, fbx);
       return;
     }
 
-    const fb = h(`<div></div>`);
-    const hintBtn = h(`<button class="hint-btn">💡 Show me how</button>`);
+    const fbx = h(`<div></div>`);
+    const hintBtn = h(`<button class="hint-btn">${ic("lightbulb")} Show me how</button>`);
     hintBtn.onclick = () => {
       S.hints++; log("hint", { step: step.id }); hintBtn.remove();
-      const hb = h(`<div class="hint-box"></div>`); hb.appendChild(hindiBlock(step.hint, { small: true })); fb.before(hb);
+      const hb = h(`<div class="hint-box"><div class="hint-head">Hint</div></div>`); hb.appendChild(hindiBlock(step.hint, { small: true })); fbx.before(hb);
     };
     const pw = produceWidget({ onSubmit: async (texts) => {
       const btn = document.getElementById("nextBtn"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Checking`;
       const expected = step.alt ? [step.move, step.alt] : [step.move];
       const res = await evaluate(expected, `Practice at a male tomato seller (Ramesh bhaiya). He quoted ₹40/kilo${P.step >= 3 ? ", then lowered to ₹30" : ""}.`, texts);
       log("practice", { step: step.id, correct: res.correct, move: res.move, tries: P.tries, src: res.source });
-      fb.innerHTML = ""; fb.appendChild(feedbackCard(res));
+      fbx.innerHTML = ""; fbx.appendChild(feedbackCard(res));
       if (res.correct) {
         me(texts[0]); P.tries = 0;
         if (step.move === "ask_price") { say(SK[1]); P.step = 1; }
@@ -558,18 +578,18 @@
         if (P.tries >= 2) {
           const use = h(`<button class="hint-btn">Use the model line and continue →</button>`);
           use.onclick = () => { me(step.hint.r + " (with help)"); P.tries = 0; if (step.move === "ask_price") { say(SK[1]); P.step = 1; } else if (step.move === "bargain") { say(SK[2]); P.step = 3; } else { say(SK[3]); P.done = true; } save(); render(); setTimeout(autoplayLast, 50); };
-          fb.appendChild(use);
+          fbx.appendChild(use);
         }
       }
     } });
-    area.append(pw, hintBtn, fb);
+    area.append(pw, hintBtn, fbx);
     setBottom([{ label: "Check", id: "nextBtn", disabled: true, onClick: () => pw.submit() }]);
   }
 
   function postIntro() {
     setProgress(3, 0, "Final check");
     $app.appendChild(h(`<div><h2>Final check</h2><p class="lead">6 questions in new situations: a fruit seller, new prices, a woman running the stall.</p>
-      <div class="card"><p>🚫 No hints this time</p><p>🎧 You can replay audio</p><p>🤔 “I'm not sure” is still fine</p></div>
+      <ul class="promise"><li><span class="ic">${ic("lightbulb-off")}</span><span><b>No hints this time</b></span></li><li><span class="ic">${ic("volume-2")}</span><span><b>Replay audio as often as you like</b></span></li><li><span class="ic">${ic("circle-help")}</span><span><b>“I'm not sure” is still fine</b></span></li></ul>
       <p class="muted small">This shows whether you can use what you learned, not just repeat it.</p></div>`));
     setBottom([{ label: "Start", onClick: () => go("post", 0) }]);
     prefetch(POST_TEST.filter((x) => x.audio).map((x) => x.audio));
@@ -592,24 +612,29 @@
     setProgress(-1, 0, "Your results");
     const pre = skillScores(S.pre, PRE_TEST), post = skillScores(S.post, POST_TEST);
     const pct = (x) => Math.round(x * 100);
-    const bars = Object.keys(SKILLS).map((k) => `<div class="bar-row"><div class="bar-label"><b>${SKILLS[k].name}</b><span class="muted">${pct(pre[k])}% → <b style="color:var(--brand)">${pct(post[k])}%</b></span></div>
+    const bars = Object.keys(SKILLS).map((k) => `<div class="bar-row"><div class="bar-label"><b>${SKILLS[k].name}</b><span class="muted">${pct(pre[k])}% to <b style="color:var(--mint)">${pct(post[k])}%</b></span></div>
       <div class="bar"><i class="pre" style="width:${pct(pre[k])}%"></i></div><div class="bar"><i class="post" style="width:${pct(post[k])}%"></i></div></div>`).join("");
     const review = POST_TEST.map((q) => { const a = S.post[q.id] || {}; const right = q.options ? q.options.find((o) => o.correct) : null;
       const ans = q.type === "build" ? q.answer.join(" ") : q.type === "produce" ? (/female|woman/i.test(q.situation) ? PHRASES.askDidi.r : PHRASES.askBhaiya.r) : (right.label || right.r);
-      return `<div class="review-item"><div style="display:flex;justify-content:space-between;gap:8px"><span class="small">${esc(q.prompt)}</span>${a.correct ? `<span class="tag ok">✓</span>` : `<span class="tag no">${a.unsure ? "skipped" : "✗"}</span>`}</div>
+      return `<div class="review-item"><div style="display:flex;justify-content:space-between;gap:8px"><span class="small">${esc(q.prompt)}</span>${a.correct ? `<span class="tag ok">${ic("check")}</span>` : `<span class="tag no">${a.unsure ? "skipped" : ic("x")}</span>`}</div>
       ${a.correct ? "" : `<div class="small" style="margin-top:4px">You: <i>${esc(a.choice || "-")}</i><br>Answer: <b>${esc(ans)}</b>${a.feedback ? `<br><span class="muted">${esc(a.feedback)}</span>` : ""}</div>`}</div>`; }).join("");
     $app.appendChild(h(`<div>
-      <h2>Before → after</h2>
-      <div class="card"><div class="score-hero"><div><div class="big muted">${pct(pre.total)}%</div><div class="small muted">Quick check</div></div><div class="arrow">→</div><div><div class="big" style="color:var(--brand)">${pct(post.total)}%</div><div class="small muted">Final check</div></div></div>
-        <p class="small muted" style="text-align:center">Confidence ${S.confPre}/5 → <b>${S.confPost}/5</b> · “Not sure” answers ${pre.unsure} → ${post.unsure}</p></div>
-      <div class="card">${bars}<div class="legend"><span><i style="background:#c8bfb2"></i>Before</span><span><i style="background:var(--brand)"></i>After</span></div></div>
+      <h2>Your before and after</h2>
+      <div class="card"><div class="rings">${ring(pre.total, "#59587a", "Quick check")}<span class="ring-arrow">${ic("arrow-right")}</span>${ring(post.total, "var(--mint)", "Final check")}</div>
+        <p class="small muted" style="text-align:center">Confidence went from ${S.confPre}/5 to <b style="color:var(--ink)">${S.confPost}/5</b>. “Not sure” answers: ${pre.unsure} before, ${post.unsure} after.</p></div>
+      <div class="card">${bars}<div class="legend"><span><i style="background:#59587a"></i>Before</span><span><i style="background:var(--mint)"></i>After</span></div></div>
       <div class="card"><div class="eyebrow" style="margin-top:0">Your phrase kit</div></div>
       <div class="card"><div class="eyebrow" style="margin-top:0">Final check answers</div>${review}</div>
-      <div class="card" style="background:var(--brand-soft);border-color:#c5e1cc"><b>⏰ Come back tomorrow</b><p class="small">Open this link again on this phone for a 1-minute check. Real learning is what you still remember tomorrow.</p></div>
+      <div class="card"><b class="display">${ic("calendar-clock")} Come back tomorrow</b><p class="small muted">Open this link again on this phone for a 1-minute check. Real learning is what you still remember tomorrow.</p></div>
     </div>`));
     const kit = $app.querySelectorAll(".card")[2];
     [PHRASES.askBhaiya, PHRASES.askDidi, PHRASES.less, PHRASES.ok, PHRASES.total].forEach((p) => { const d = h(`<div style="margin-top:12px"></div>`); d.appendChild(hindiBlock(p, { small: true, slowBtn: false })); kit.appendChild(d); });
     setBottom([{ label: "Start over", ghost: true, onClick: () => { if (confirm("Start the module again from the beginning?")) { const sid = S.sid; S = fresh(); S.sid = sid; go("welcome"); } } }, { label: "Practise again", onClick: () => { S.practice = { step: 0, log: [], tries: 0, done: false }; go("practice"); } }]);
+  }
+
+  function ring(v, color, label) {
+    const C = 2 * Math.PI * 52, pct = Math.round(v * 100);
+    return `<div class="ring"><svg viewBox="0 0 124 124" aria-hidden="true"><circle cx="62" cy="62" r="52" fill="none" stroke="var(--raised)" stroke-width="10"/><circle cx="62" cy="62" r="52" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - v)}"/></svg><div class="val"><b>${pct}%</b><span>${label}</span></div></div>`;
   }
 
   function recallDone() {
