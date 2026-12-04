@@ -50,6 +50,9 @@
   const ICON_PLAY = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a4.5 4.5 0 010 7M18.5 6a8 8 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
   const ICON_MIC = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
+  // Meera didi: one friendly tutor voice that speaks in easy Hinglish, like the learner's real-life helper.
+  const tutor = (html) => h(`<div class="tutor"><div class="ava" aria-hidden="true">👩🏽‍🏫</div><div class="say">${html}</div></div>`);
+
   function setBottom(buttons) {
     $bottom.innerHTML = "";
     if (!buttons || !buttons.length) return;
@@ -257,6 +260,7 @@
         <h1>Bhaiya, kitne ka hai?</h1>
         <p class="muted">New to a Hindi-speaking city? In about 7 minutes, learn to <b>ask the price</b> at a shop, <b>understand the answer</b>, and <b>reply politely</b>.</p>
         <div class="pill-row"><span class="pill">🎧 Listen</span><span class="pill">🗣️ Speak</span><span class="pill">No Hindi needed</span></div>
+        <div class="check-row"><span>Real shop Hindi</span><span>Speak out loud</span><span>No judgement</span></div>
       </div>
       ${doneBefore ? `<div class="card"><b>Welcome back!</b><p class="muted small">Take the 1-minute check to see what you still remember.</p><button class="btn btn-primary" id="recallBtn" style="width:100%">Take the 1-minute check</button></div>` : ""}
       <p class="q-prompt">What's your first language?</p>
@@ -293,7 +297,9 @@
     const t0 = Date.now();
     let plays = 0;
     const box = h(`<div></div>`);
+    if (S.i === 0 && phase === "pre") box.appendChild(tutor(`Namaste! I'm <b>Meera didi</b>. Pehle ek quick check, just to see where you're starting.`));
     if (S.i === 0 && phase === "pre") box.appendChild(h(`<div class="card small muted">5 quick questions to find your starting point. Nothing is graded. <b>“I'm not sure”</b> is a great answer: it helps us focus on what's new for you.</div>`));
+    if (S.i === 0 && phase === "post") box.appendChild(tutor(`Final check! <b>Aap kar loge.</b> Answer like you're at a real stall.`));
     if (S.i === 0 && phase === "post") box.appendChild(h(`<div class="card small muted">New shops, new prices. No hints this time. Answer the way you would at a real stall.</div>`));
     box.appendChild(h(`<div class="q-prompt">${esc(item.prompt)}</div>`));
     $app.appendChild(box);
@@ -397,6 +403,7 @@
     const next = (label = "Continue", disabled = false) => setBottom([{ label, id: "nextBtn", disabled, onClick: () => go("lesson", S.i + 1) }]);
 
     if (card.kind === "scene") {
+      box.appendChild(tutor(`<b>Chalo, market chalte hain!</b> 🛒`));
       box.appendChild(h(`<div>
         <div class="hero"><div class="hero-emoji" aria-hidden="true">🛒</div><h2 style="color:#fff">${esc(card.title)}</h2><p class="muted">${esc(card.body)}</p></div>
         <div class="card"><div class="eyebrow" style="margin-top:0">By the end you can</div>
@@ -407,7 +414,7 @@
 
     if (card.kind === "phrase") {
       box.appendChild(h(`<h2>${esc(card.title)}</h2>`));
-      box.appendChild(h(`<p class="muted">One sentence works at almost every shop. Listen first, then look at the parts.</p>`));
+      box.appendChild(tutor(`One sentence works at almost every shop. <b>Pehle suniye</b> (listen first), then look at the parts.`));
       const c1 = h(`<div class="card"></div>`); c1.appendChild(hindiBlock(card.phrase)); box.appendChild(c1);
       const parts = h(`<div class="parts" aria-label="Word by word"></div>`);
       card.breakdown.forEach((b) => { const p = h(`<button class="part"><b>${esc(b.r)}</b><span class="deva" lang="hi">${esc(b.d)}</span><span class="en">${esc(b.en)}</span></button>`); p.onclick = () => speak(b); parts.appendChild(p); });
@@ -491,7 +498,8 @@
     setProgress(2, Math.min(1, P.step / 4), "Practice · at Ramesh bhaiya's stall");
     const SK = practiceShopkeeperLines();
     if (!P.log.length) P.log.push({ who: "them", line: SK[0] });
-    const box = h(`<div><h2>Your turn at the stall 🍅</h2><p class="muted small">Ramesh bhaiya sells tomatoes. Talk to him like you would for real. Speak or type.</p></div>`);
+    const box = h(`<div><h2>Your turn at the stall 🍅</h2></div>`);
+    box.appendChild(tutor(`Ramesh bhaiya sells tomatoes. <b>Bol ke dekho!</b> Talk to him like you would for real. Speak or type.`));
     const chat = h(`<div class="chat" aria-live="polite"></div>`);
     P.log.forEach((m) => {
       const b = h(`<div class="bubble ${m.who}"><div class="who">${m.who === "me" ? "You" : "Ramesh bhaiya"}</div></div>`);
