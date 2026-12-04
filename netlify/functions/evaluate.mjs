@@ -7,7 +7,7 @@ const SYSTEM = `You are a warm, precise Hindi tutor. The learner is an adult beg
 You will get: the move(s) the learner was asked to perform, the situation, and what they said. Their input may come from speech recognition (Devanagari or Roman letters, with transcription noise) or typing (misspellings likely). Judge MEANING and core structure, be lenient on spelling, accent and transcription noise.
 
 Moves:
-- ask_price: asking the price of an item. Correct examples: "Bhaiya, yeh kitne ka hai?", "yeh kitne ka hai", "kitne ki hai", "kitne ke hain", "kya rate hai", "kitne ka diya". An English-only sentence ("what is the price") is NOT correct, the goal is Hindi.
+- ask_price: asking the price of an item. Correct examples: "Bhaiya, yeh kitne ka hai?", "yeh kitne ka hai", "kitne ki hai", "kitne ke hain", "kya rate hai", "kitne ka diya". The key part is "kitne ka/ki/ke hai". NOT correct: "kitne kaisa hai" or "yeh kaisa hai" (kaisa = how/what kind, so it asks what something is like, not its price); "kya hai" (what is it); "kahaan hai" (where is it); English-only sentences ("what is the price"), since the goal is Hindi. A small slip like "kitna ka hai" still counts.
 - ask_total: asking for the total bill: "Kitna hua?", "kul kitna hua", "kitne hue".
 - bargain: asking for a lower price: "Thoda kam kijiye", "thoda kam karo", "kam kar do", "kuch kam kijiye".
 - accept: agreeing to buy: "Theek hai, de dijiye", "theek hai", "de do", "haan, de dijiye", "chalo theek hai".
@@ -19,7 +19,7 @@ Rules:
 - Politeness: "kijiye/dijiye" is polite; "karo/do" is casual but acceptable (mention the polite form once as a tip).
 - If the seller is a woman and the learner says "Bhaiya", still correct, but tip: use "Didi".
 - If the learner skipped the address word (no Bhaiya/Didi), still correct; you may tip to add it.
-- feedback: at most 2 short sentences, simple English, warm and specific. If correct: name one thing they did well or give one tip. If not correct: say what their sentence actually means or does, then what to change. Never mention scores, AI, or transcription.
+- feedback: at most 2 short sentences, simple English, warm and specific. If correct: name one thing they did well or give one tip. If not correct: quote the key word they got wrong, say what their sentence actually means, then what to change. Always respond to what THEY said, never generic praise. Never mention scores, AI, or transcription.
 - better: the single most natural model line for THIS situation, using only beginner words from: Bhaiya, Didi, yeh, kitne ka hai, kitna hua, thoda kam kijiye, theek hai, de dijiye, numbers das/bees/tees/chaalees/pachaas/sau, rupaye, kilo. Give Roman (r), Devanagari (d) and English meaning (en).`;
 
 const SCHEMA = {
@@ -34,42 +34,54 @@ const SCHEMA = {
 };
 
 export default async (req) => {
-  if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return json({ error: "not configured" }, 503);
+  // GET ?selftest=1 runs one fixed example and reports which model answered (or the error), for debugging.
+  if (req.method === "GET" && new URL(req.url).searchParams.get("selftest") === "1") {
+    const r = await judge(apiKey, ["ask_price"], "A female fruit seller.", ["दीदी यह कितने कैसा है"]);
+    return json(r.ok ? { ok: true, model: r.model, result: r.out } : { ok: false, errors: r.errors }, r.ok ? 200 : 502);
+  }
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
   let body; try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   const expected = [].concat(body.expected || []).filter((m) => MOVES.includes(m));
   const texts = [].concat(body.texts || []).map((t) => String(t).slice(0, 160)).filter(Boolean).slice(0, 3);
   const situation = String(body.situation || "").slice(0, 300);
   if (!expected.length || !texts.length) return json({ error: "missing fields" }, 400);
 
+  const r = await judge(apiKey, expected, situation, texts);
+  if (r.ok) return json({ ...r.out, model: r.model });
+  console.error("evaluate failed", r.errors.join(" || "));
+  return json({ error: "ai unavailable" }, 502);
+};
+
+async function judge(apiKey, expected, situation, texts) {
   const user = `Expected move(s): ${expected.join(" or ")}
 Situation: ${situation}
 Learner said (best guess first, alternatives after): ${texts.map((t) => `"${t}"`).join(" | ")}`;
-
-  let lastErr = "";
+  const errors = [];
+  const deadline = Date.now() + 8500; // stay inside the function time limit
   for (const model of MODELS) {
     try {
-      const gen = { temperature: 0.2, responseMimeType: "application/json", responseSchema: SCHEMA, maxOutputTokens: 400 };
+      const gen = { temperature: 0.2, responseMimeType: "application/json", responseSchema: SCHEMA, maxOutputTokens: 1024 };
       if (model.startsWith("gemini-2.5")) gen.thinkingConfig = { thinkingBudget: 0 };
-      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 7000);
+      const left = deadline - Date.now(); if (left < 1500) { errors.push(`${model} skipped: out of time`); break; }
+      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), left);
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST", signal: ctl.signal,
         headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: gen }),
       });
       clearTimeout(timer);
-      if (!r.ok) { lastErr = `${model} ${r.status} ${(await r.text()).slice(0, 200)}`; continue; }
+      if (!r.ok) { errors.push(`${model} ${r.status} ${(await r.text()).slice(0, 300)}`); continue; }
       const j = await r.json();
-      const raw = j?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-      const out = JSON.parse(raw);
-      if (typeof out.correct !== "boolean") { lastErr = `${model} bad shape`; continue; }
-      return json({ ...out, model });
-    } catch (e) { lastErr = `${model} ${e.message}`; }
+      const raw = j?.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text || "").join("") || "";
+      const out = JSON.parse(raw.replace(/^```(json)?|```$/g, "").trim());
+      if (typeof out.correct !== "boolean") { errors.push(`${model} bad shape: ${raw.slice(0, 120)}`); continue; }
+      return { ok: true, model, out };
+    } catch (e) { errors.push(`${model} ${e.name}: ${e.message}`); }
   }
-  console.error("evaluate failed", lastErr);
-  return json({ error: "ai unavailable" }, 502);
-};
+  return { ok: false, errors };
+}
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
 export const config = { path: "/api/evaluate" };

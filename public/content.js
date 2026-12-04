@@ -49,7 +49,7 @@ const PRE_TEST = [
   {
     id: "pre_hear_audio", skill: "hear", type: "listen",
     prompt: "The shopkeeper tells you the price. What did he say?",
-    audio: priceLine(50, false, "m"),
+    audio: priceLine(50, false),
     options: [{ label: "₹5" }, { label: "₹15" }, { label: "₹50", correct: true }, { label: "₹500" }],
   },
   {
@@ -212,9 +212,9 @@ function allSpeakableLines() {
 
 function practiceShopkeeperLines() {
   return [
-    { v: "m", r: "Haan ji, boliye!", d: "हाँ जी, बोलिए!", en: "Yes, tell me!" },
-    { v: "m", r: "Chaalees rupaye kilo.", d: "चालीस रुपये किलो।", en: "Forty rupees a kilo." },
-    { v: "m", r: "Achha, aapke liye tees rupaye.", d: "अच्छा, आपके लिए तीस रुपये।", en: "Okay, for you, thirty rupees." },
-    { v: "m", r: "Ye lijiye, phir aaiyega!", d: "ये लीजिए, फिर आइएगा!", en: "Here you go, do come again!" },
+    { r: "Haan ji, boliye!", d: "हाँ जी, बोलिए!", en: "Yes, tell me!" },
+    { r: "Chaalees rupaye kilo.", d: "चालीस रुपये किलो।", en: "Forty rupees a kilo." },
+    { r: "Achha, aapke liye tees rupaye.", d: "अच्छा, आपके लिए तीस रुपये।", en: "Okay, for you, thirty rupees." },
+    { r: "Ye lijiye, phir aaiyega!", d: "ये लीजिए, फिर आइएगा!", en: "Here you go, do come again!" },
   ];
 }

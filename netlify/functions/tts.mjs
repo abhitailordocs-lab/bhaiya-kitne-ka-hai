@@ -12,6 +12,7 @@ export default async (req) => {
   const slow = url.searchParams.get("s") === "1";
   const v = url.searchParams.get("v") === "m" ? "m" : "f";
   if (!text) return new Response("missing text", { status: 400 });
+  // One consistent tutor voice everywhere (v=m kept only for backwards compatibility).
   // Only Hindi (Devanagari) lines from the module are spoken: stops the endpoint being used as a free TTS service.
   if (!/^[ऀ-ॿ\s,.?!।]+$/.test(text)) return new Response("unsupported text", { status: 400 });
 

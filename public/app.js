@@ -166,7 +166,7 @@
 
   async function evaluate(expected, situation, texts) {
     try {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 9000);
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 11000);
       const res = await fetch("/api/evaluate", { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ expected, situation, texts }) });
       clearTimeout(t);
       if (!res.ok) throw new Error("eval " + res.status);
@@ -180,14 +180,14 @@
 
   // Offline rule-based grader: used if the AI is unavailable, so the module never breaks.
   function normalise(s) {
-    const map = [["कितने", "kitne"], ["कितना", "kitna"], ["कितनी", "kitni"], ["का", "ka"], ["की", "ki"], ["के", "ke"], ["है", "hai"], ["हुआ", "hua"], ["कम", "kam"], ["ठीक", "theek"], ["दीजिए", "dijiye"], ["दीजिये", "dijiye"], ["दे", "de"], ["दो", "do"], ["भैया", "bhaiya"], ["भइया", "bhaiya"], ["दीदी", "didi"], ["यह", "yeh"], ["ये", "yeh"], ["कीजिए", "kijiye"], ["कीजिये", "kijiye"], ["थोड़ा", "thoda"], ["हाँ", "haan"]];
+    const map = [["कैसा", "kaisa"], ["कैसे", "kaise"], ["क्या", "kya"], ["कहाँ", "kahaan"], ["कितने", "kitne"], ["कितना", "kitna"], ["कितनी", "kitni"], ["का", "ka"], ["की", "ki"], ["के", "ke"], ["है", "hai"], ["हुआ", "hua"], ["कम", "kam"], ["ठीक", "theek"], ["दीजिए", "dijiye"], ["दीजिये", "dijiye"], ["दे", "de"], ["दो", "do"], ["भैया", "bhaiya"], ["भइया", "bhaiya"], ["दीदी", "didi"], ["यह", "yeh"], ["ये", "yeh"], ["कीजिए", "kijiye"], ["कीजिये", "kijiye"], ["थोड़ा", "thoda"], ["हाँ", "haan"]];
     let x = " " + s.toLowerCase().replace(/[?.,!।]/g, " ") + " ";
     map.forEach(([a, b]) => { x = x.split(a).join(b); });
     return x.replace(/\s+/g, " ");
   }
   function detectMove(t) {
     if (/kit+n[aei]?\s*hu?a/.test(t)) return "ask_total";
-    if (/\bkit+n[aei]\b/.test(t) || /\b(rate|daam|bhaav|bhav|price)\b/.test(t)) return "ask_price";
+    if (/\bkit+n[aei]\s+k[aei]\b/.test(t) || /\b(rate|daam|bhaav|bhav)\b/.test(t)) return "ask_price";
     if (/\bkam\b/.test(t)) return "bargain";
     if (/(th?ee?k|thik|tik)\s*hai|\bde\s*(do|dijiye|dijie|dena)\b|\bhaan\b|\bok(ay)?\b/.test(t)) return "accept";
     return "other";
@@ -209,7 +209,9 @@
       if (best === "ask_price" && !/bhaiya|didi/.test(t0)) feedback = "That asks the price. Adding “Bhaiya” or “Didi” makes it sound friendly and natural.";
     } else {
       const said = { ask_total: "That asks for the total bill.", bargain: "That asks for a lower price.", accept: "That accepts the price.", ask_price: "That asks the price." }[best];
-      feedback = (said ? said + " " : "Not quite. ") + "Try the line below.";
+      if (/kaisa|kaise/.test(t0)) feedback = "“Kaisa” means “how / what kind”, so this asks what it's like, not the price. Use “kitne ka hai”.";
+      else if (/\bkya hai\b/.test(t0)) feedback = "“Kya hai?” means “what is it?”. To ask the price, use “kitne ka hai”.";
+      else feedback = (said ? said + " " : "Not quite. ") + "Try the line below.";
     }
     return { move: best, correct, feedback, better };
   }
