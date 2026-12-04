@@ -35,11 +35,12 @@ const SCHEMA = {
 
 export default async (req) => {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return json({ error: "not configured" }, 503);
+  const selftest = req.method === "GET" && new URL(req.url).searchParams.get("selftest") === "1";
+  if (!apiKey) return json({ error: "not configured", hasKey: false }, selftest ? 200 : 503);
   // GET ?selftest=1 runs one fixed example and reports which model answered (or the error), for debugging.
   if (req.method === "GET" && new URL(req.url).searchParams.get("selftest") === "1") {
     const r = await judge(apiKey, ["ask_price"], "A female fruit seller.", ["दीदी यह कितने कैसा है"]);
-    return json(r.ok ? { ok: true, model: r.model, result: r.out } : { ok: false, errors: r.errors }, r.ok ? 200 : 502);
+    return json(r.ok ? { ok: true, model: r.model, result: r.out } : { ok: false, errors: r.errors }, 200);
   }
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   let body; try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
