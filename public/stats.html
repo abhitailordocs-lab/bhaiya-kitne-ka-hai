@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning dashboard · Bhaiya, kitne ka hai?</title>
+<link rel="stylesheet" href="styles.css">
+<style>table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{font-size:26px;display:block}</style>
+</head><body><main style="padding-top:18px">
+<h1>Is it working?</h1><p class="muted">Live, anonymous numbers from everyone who has used the module. “Learning” = gain from quick check to final check on <b>new</b> questions, plus what's remembered a day later.</p>
+<div id="out"><p class="muted"><span class="spinner"></span> Loading…</p></div>
+</main>
+<script>
+const pct = (x) => x == null ? "-" : Math.round(x * 100) + "%";
+const q = new URLSearchParams(location.search).get("key");
+fetch("/api/stats" + (q ? "?key=" + encodeURIComponent(q) : "")).then(r => r.json()).then(d => {
+  const names = { ask: "Ask the price", hear: "Understand the price", reply: "Reply" };
+  document.getElementById("out").innerHTML = `
+  <div class="kpis">
+    <div class="kpi"><span class="small muted">Completed</span><b>${d.sessionsCompleted}/${d.sessionsStarted}</b><span class="small muted">${pct(d.completionRate)} completion</span></div>
+    <div class="kpi"><span class="small muted">Before → after</span><b>${pct(d.avgPre)} → ${pct(d.avgPost)}</b><span class="small muted">normalised gain ${pct(d.avgNormalisedGain)}</span></div>
+    <div class="kpi"><span class="small muted">Confidence (1-5)</span><b>${d.confidence.pre ?? "-"} → ${d.confidence.post ?? "-"}</b></div>
+    <div class="kpi"><span class="small muted">Next-day recall</span><b>${pct(d.recall.avgScore)}</b><span class="small muted">n=${d.recall.n}, ~${d.recall.avgHoursAfter ?? "-"}h later</span></div>
+  </div>
+  <div class="card"><b>By skill</b><table><tr><th>Skill</th><th>Before</th><th>After</th></tr>${Object.entries(d.perSkill).map(([k, v]) => `<tr><td>${names[k]}</td><td>${pct(v.pre)}</td><td><b>${pct(v.post)}</b></td></tr>`).join("")}</table>
+  <p class="small muted">“Not sure” answers per learner: ${d.unsure.pre ?? "-"} → ${d.unsure.post ?? "-"} · avg time ${d.avgMinutes ?? "-"} min · avg hints ${d.avgHints ?? "-"}</p></div>
+  <div class="card"><b>Every question</b><table><tr><th>Item</th><th>n</th><th>Correct</th><th>Not sure</th><th>Median s</th></tr>${d.items.map(i => `<tr><td>${i.item}</td><td>${i.n}</td><td>${pct(i.pctCorrect)}</td><td>${pct(i.pctUnsure)}</td><td>${i.medianSec}</td></tr>`).join("")}</table></div>
+  <div class="card"><b>Practice role-play</b><table><tr><th>Step</th><th>Learners</th><th>Attempts</th><th>1st-try success</th></tr>${d.practiceSteps.map(s => `<tr><td>${s.step}</td><td>${s.sessions}</td><td>${s.attempts}</td><td>${pct(s.firstTrySuccess)}</td></tr>`).join("")}</table></div>
+  <p class="small muted">Generated ${new Date(d.generatedAt).toLocaleString()}</p>`;
+}).catch(() => { document.getElementById("out").innerHTML = "<p>No data yet.</p>"; });
+</script></body></html>

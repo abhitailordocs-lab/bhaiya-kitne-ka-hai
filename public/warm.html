@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pre-generate audio</title><link rel="stylesheet" href="styles.css"></head>
+<body><main style="padding-top:18px">
+<h1>Pre-generate audio</h1>
+<p class="muted">Generates every Hindi line once with Gemini TTS and caches it, so learners never wait. Safe to re-run: cached lines are skipped instantly.</p>
+<label class="small"><input type="checkbox" id="slow"> Also generate slow versions</label>
+<button class="btn btn-primary" id="go" style="width:100%;margin-top:12px">Start</button>
+<ol id="list" class="small" style="margin-top:16px"></ol>
+</main>
+<script src="content.js"></script>
+<script>
+document.getElementById("go").onclick = async () => {
+  const lines = allSpeakableLines();
+  const jobs = lines.map(l => ({ l, s: 0 }));
+  if (document.getElementById("slow").checked) lines.forEach(l => jobs.push({ l, s: 1 }));
+  const ol = document.getElementById("list"); ol.innerHTML = "";
+  for (const { l, s } of jobs) {
+    const li = document.createElement("li"); li.textContent = `${l.r}${s ? " (slow)" : ""}${l.v === "m" ? " [male]" : ""} …`; ol.appendChild(li);
+    let ok = false;
+    for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+      const t0 = performance.now();
+      const r = await fetch(`/api/tts?t=${encodeURIComponent(l.d)}&s=${s}&v=${l.v || "f"}`).catch(() => null);
+      ok = !!(r && r.ok);
+      const src = r && r.headers.get("x-audio-source");
+      li.textContent = `${l.r}${s ? " (slow)" : ""}${l.v === "m" ? " [male]" : ""}: ${ok ? "✓ " + (src || "cdn") : "✗ " + (r ? r.status : "net") + (attempt < 2 ? ", retrying…" : "")}`;
+      if (ok && src && src !== "blob") await new Promise(res => setTimeout(res, 7000)); // respect free-tier rate limits
+      if (!ok) await new Promise(res => setTimeout(res, 20000));
+    }
+  }
+};
+</script></body></html>
