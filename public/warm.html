@@ -5,6 +5,7 @@
 <p class="muted">Generates every Hindi line once with Gemini TTS and caches it, so learners never wait. Safe to re-run: cached lines are skipped instantly.</p>
 <label class="small"><input type="checkbox" id="slow"> Also generate slow versions</label>
 <button class="btn btn-primary" id="go" style="width:100%;margin-top:12px">Start</button>
+<button class="btn btn-ghost" id="tr" style="width:100%;margin-top:10px">Prepare all mother-tongue explanations</button>
 <ol id="list" class="small" style="margin-top:16px"></ol>
 </main>
 <script src="content.js"></script>
@@ -26,6 +27,21 @@ document.getElementById("go").onclick = async () => {
       if (ok && src && src !== "blob") await new Promise(res => setTimeout(res, 7000)); // respect free-tier rate limits
       if (!ok) await new Promise(res => setTimeout(res, 20000));
     }
+  }
+};
+document.getElementById("tr").onclick = async () => {
+  const ol = document.getElementById("list"); ol.innerHTML = "";
+  const all = allTranslatable();
+  for (const [code, name] of [["ta", "Tamil"], ["te", "Telugu"], ["kn", "Kannada"], ["ml", "Malayalam"], ["bn", "Bengali"]]) {
+    const li = document.createElement("li"); ol.appendChild(li);
+    let done = 0;
+    for (let i = 0; i < all.length; i += 30) {
+      li.textContent = `${name}: ${done}/${all.length} …`;
+      const r = await fetch("/api/translate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lang: code, strings: all.slice(i, i + 30) }) }).then(r => r.json()).catch(() => ({ map: {} }));
+      done += Object.keys(r.map || {}).length;
+      await new Promise(res => setTimeout(res, 1500));
+    }
+    li.textContent = `${name}: ${done}/${all.length} ${done >= all.length ? "✓" : "(run again to fill the rest)"}`;
   }
 };
 </script></body></html>

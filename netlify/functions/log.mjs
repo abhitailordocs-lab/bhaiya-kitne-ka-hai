@@ -12,7 +12,7 @@ export default async (req) => {
     const t = Date.now();
     const rec = { sid, event: b.event, t, data: b.data || {} };
     if (JSON.stringify(rec).length > 4000) return new Response("too big", { status: 413 });
-    await getStore("events").setJSON(`ev/${b.event}/${t}-${sid}-${Math.random().toString(36).slice(2, 6)}`, rec);
+    await getStore("events-v2").setJSON(`ev/${b.event}/${t}-${sid}-${Math.random().toString(36).slice(2, 6)}`, rec);
     return new Response("ok");
   } catch (e) {
     return new Response("err", { status: 500 });

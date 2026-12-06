@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grader evals · Bhaiya, kitne ka hai?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Hind:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css">
+<style>
+  main { max-width: 760px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .kpi b { font-family: var(--display); font-size: 28px; display: block; }
+  .ok { color: var(--mint); } .bad { color: var(--saffron); }
+  td.fbk { color: var(--muted); max-width: 260px; }
+  .row-bad { background: var(--saffron-soft); }
+</style></head>
+<body><main style="padding-top:18px">
+<h1>Does the AI grader judge learners correctly?</h1>
+<p class="lead">33 realistic learner answers (typos, Devanagari from the speech recogniser, English-only, wrong words like “kaisa”, “Bhaiya” said to a woman), each with the right verdict decided by hand. The AI grader has to beat the simple rule-based grader the app falls back on.</p>
+<div style="display:flex;gap:10px;margin:16px 0"><button class="btn btn-primary" id="run">Run the evals (about 1 minute)</button></div>
+<p class="small muted" id="status"></p>
+<div id="out"></div>
+<div id="history"></div>
+</main>
+<script src="content.js"></script>
+<script src="grader.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const pct = (x) => Math.round(x * 100) + "%";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function summarise(rows) {
+  const s = (key) => {
+    const ok = rows.filter((r) => r[key] === r.label).length;
+    return { acc: ok / rows.length, falseAccept: rows.filter((r) => r[key] === true && !r.label).length, falseReject: rows.filter((r) => r[key] === false && r.label).length, errors: rows.filter((r) => r[key] == null).length };
+  };
+  const lat = rows.map((r) => r.ms).filter(Boolean).sort((a, b) => a - b);
+  return { n: rows.length, ai: s("ai"), rules: s("rules"), medianMs: lat[Math.floor(lat.length / 2)] || null, model: rows.find((r) => r.model)?.model || null, promptVersion: rows.find((r) => r.pv)?.pv || null };
+}
+
+function render(run, title) {
+  const { summary: m, rows } = run;
+  $("out").innerHTML = `
+  <h2>${esc(title)}</h2>
+  <div class="kpis">
+    <div class="kpi"><span class="small muted">AI grader accuracy</span><b class="ok">${pct(m.ai.acc)}</b><span class="small muted">${m.model || ""} ${m.promptVersion ? "· prompt " + m.promptVersion : ""}</span></div>
+    <div class="kpi"><span class="small muted">Rule grader accuracy</span><b>${pct(m.rules.acc)}</b><span class="small muted">the offline fallback</span></div>
+    <div class="kpi"><span class="small muted">AI false accepts</span><b class="${m.ai.falseAccept ? "bad" : "ok"}">${m.ai.falseAccept}</b><span class="small muted">wrong answer marked right</span></div>
+    <div class="kpi"><span class="small muted">AI false rejects</span><b class="${m.ai.falseReject ? "bad" : "ok"}">${m.ai.falseReject}</b><span class="small muted">right answer marked wrong</span></div>
+  </div>
+  <p class="small muted">Median AI response ${m.medianMs ? (m.medianMs / 1000).toFixed(1) + "s" : "-"}. False accepts matter most: telling a learner a wrong sentence is right teaches the mistake.</p>
+  <div class="card" style="overflow-x:auto"><table>
+    <tr><th>Learner said</th><th>Should be</th><th>AI</th><th>Rules</th><th>AI feedback</th></tr>
+    ${rows.map((r) => `<tr class="${r.ai !== r.label ? "row-bad" : ""}"><td><b>${esc(r.text)}</b><br><span class="small muted">${esc(r.why)}</span></td><td>${r.label ? "right" : "wrong"}</td><td class="${r.ai === r.label ? "ok" : "bad"}">${r.ai == null ? "error" : r.ai ? "right" : "wrong"}</td><td class="${r.rules === r.label ? "ok" : "bad"}">${r.rules ? "right" : "wrong"}</td><td class="fbk">${esc(r.feedback || "")}</td></tr>`).join("")}
+  </table></div>`;
+}
+
+async function loadHistory() {
+  const d = await fetch("/api/evals").then((r) => r.json()).catch(() => ({ runs: [] }));
+  if (!d.runs.length) { $("status").textContent = "No runs saved yet."; return; }
+  const last = d.runs[d.runs.length - 1];
+  if (last.rows) render(last, `Latest run, ${new Date(last.at).toLocaleString()}`);
+  $("history").innerHTML = `<div class="card"><b>All runs</b><table><tr><th>When</th><th>Prompt</th><th>AI</th><th>False accepts</th><th>False rejects</th><th>Rules</th></tr>${d.runs.map((r) => `<tr><td>${new Date(r.at).toLocaleString()}</td><td>${esc(r.summary.promptVersion || "-")}</td><td>${pct(r.summary.ai.acc)}</td><td>${r.summary.ai.falseAccept}</td><td>${r.summary.ai.falseReject}</td><td>${pct(r.summary.rules.acc)}</td></tr>`).join("")}</table></div>`;
+}
+
+$("run").onclick = async () => {
+  $("run").disabled = true;
+  const cases = await fetch("evals.json").then((r) => r.json());
+  const rows = [];
+  for (const [i, c] of cases.entries()) {
+    $("status").textContent = `Checking ${i + 1} of ${cases.length}: “${c.text}”`;
+    const t0 = performance.now();
+    let ai = null, feedback = "", model = null, pv = null;
+    for (let attempt = 0; attempt < 2 && ai == null; attempt++) {
+      try {
+        const r = await fetch("/api/evaluate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ expected: c.expected, situation: c.situation, texts: [c.text], lang: "en" }) });
+        const j = await r.json();
+        if (typeof j.correct === "boolean") { ai = j.correct; feedback = j.feedback; model = j.model; pv = j.promptVersion; }
+        else await new Promise((res) => setTimeout(res, 4000));
+      } catch { await new Promise((res) => setTimeout(res, 4000)); }
+    }
+    rows.push({ ...c, ai, rules: ruleGrade(c.expected, c.situation, [c.text]).correct, feedback, model, pv, ms: Math.round(performance.now() - t0) });
+    await new Promise((res) => setTimeout(res, 800));
+  }
+  const run = { summary: summarise(rows), rows };
+  render(run, "This run");
+  await fetch("/api/evals", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(run) }).catch(() => {});
+  $("status").textContent = "Saved. Every run is kept so prompt changes can be compared.";
+  $("run").disabled = false;
+  loadHistory();
+};
+loadHistory();
+</script></body></html>

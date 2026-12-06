@@ -17,7 +17,7 @@ const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
 export default async (req) => {
   const need = process.env.STATS_KEY;
   if (need && new URL(req.url).searchParams.get("key") !== need) return new Response("forbidden", { status: 403 });
-  const store = getStore("events");
+  const store = getStore("events-v2");
   const [starts, completes, answers, practice, recalls, hints] = await Promise.all(
     ["start", "complete", "answer", "practice", "recall", "hint"].map((e) => readAll(store, `ev/${e}/`))
   );
@@ -51,12 +51,14 @@ export default async (req) => {
     perSkill: Object.fromEntries(skills.map((k) => [k, { pre: r2(avg(pre.map((x) => x[k]))), post: r2(avg(post.map((x) => x[k]))) }])),
     unsure: { pre: r2(avg(pre.map((x) => x.unsure))), post: r2(avg(post.map((x) => x.unsure))) },
     confidence: { pre: r2(avg(C.map((c) => c.data.confPre))), post: r2(avg(C.map((c) => c.data.confPost))) },
-    avgMinutes: r2(avg(C.map((c) => c.data.mins))),
+    medianMinutes: r2(((a) => a.length ? a[Math.floor(a.length / 2)] : null)(C.map((c) => c.data.mins).filter((m) => m != null && m < 120).sort((a, b) => a - b))),
     avgHints: r2(avg(C.map((c) => c.data.hints))),
     recall: { n: R.length, avgScore: r2(avg(R.map((r) => r.data.score.total))), avgHoursAfter: r2(avg(R.map((r) => r.data.hoursSince).filter((x) => x != null))) },
     practiceSteps: stepRows,
     items: itemRows.sort((a, b) => (a.phase + a.item).localeCompare(b.phase + b.item)),
     byLanguage: byLang,
+    byFormOrder: Object.fromEntries(["AB", "BA"].map((o) => { const cs = C.filter((c) => c.data.order === o); return [o, { n: cs.length, pre: r2(avg(cs.map((c) => c.data.pre.total))), post: r2(avg(cs.map((c) => c.data.post.total))) }]; })),
+    byExplanationLanguage: (() => { const g = {}; C.forEach((c) => { const k = c.data.tl || "en"; (g[k] ||= []).push(c.data.post.total - c.data.pre.total); }); return Object.fromEntries(Object.entries(g).map(([k, v]) => [k, { n: v.length, avgGain: r2(avg(v)) }])); })(),
     hintsUsed: hints.length,
     generatedAt: new Date().toISOString(),
   };

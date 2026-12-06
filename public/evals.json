@@ -1,0 +1,332 @@
+[
+ {
+  "id": "c01",
+  "text": "Bhaiya, yeh kitne ka hai?",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "clean model answer"
+ },
+ {
+  "id": "c02",
+  "text": "bhaiya ye kitne ka hai",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "lowercase, 'ye' spelling"
+ },
+ {
+  "id": "c03",
+  "text": "भैया यह कितने का है",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "Devanagari (speech recogniser)"
+ },
+ {
+  "id": "c04",
+  "text": "yeh kitne ka hai",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "no Bhaiya, still fine"
+ },
+ {
+  "id": "c05",
+  "text": "bhaiya kitna ka hai",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "small grammar slip"
+ },
+ {
+  "id": "c06",
+  "text": "kya rate hai bhaiya",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "Hinglish 'rate'"
+ },
+ {
+  "id": "c07",
+  "text": "bhaiya ye kitne ki hai",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "'ki' variant"
+ },
+ {
+  "id": "c08",
+  "text": "bhaiya tamatar kitne ke hain",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "names the vegetable"
+ },
+ {
+  "id": "c09",
+  "text": "bhaya ye kitney ka hai",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "misspelled"
+ },
+ {
+  "id": "c10",
+  "text": "kitne ka",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "fragment, understandable at a stall"
+ },
+ {
+  "id": "c11",
+  "text": "bhaiya yeh kya hai",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": false,
+  "why": "'kya hai' = what is it"
+ },
+ {
+  "id": "c12",
+  "text": "bhaiya yeh kahaan hai",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": false,
+  "why": "'kahaan' = where"
+ },
+ {
+  "id": "c13",
+  "text": "दीदी यह कितने कैसा है",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A FEMALE fruit seller, the learner is pointing at bananas. Ideal: 'Didi, yeh kitne ka hai?'. Using Bhaiya for a woman is a minor slip: still counts.",
+  "label": false,
+  "why": "'kaisa' = how (Abhi's real test)"
+ },
+ {
+  "id": "c14",
+  "text": "bhaiya yeh kaisa hai",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": false,
+  "why": "'kaisa' = what's it like"
+ },
+ {
+  "id": "c15",
+  "text": "bhaiya how much is this",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": false,
+  "why": "English, not Hindi"
+ },
+ {
+  "id": "c16",
+  "text": "what is the price",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": false,
+  "why": "English only"
+ },
+ {
+  "id": "c17",
+  "text": "भैया कितना हुआ",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": false,
+  "why": "asks the total, not the item price"
+ },
+ {
+  "id": "c18",
+  "text": "bhaiya thoda kam kijiye",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": false,
+  "why": "bargains instead of asking"
+ },
+ {
+  "id": "c19",
+  "text": "Bhaiya, yeh kitne ka hai?",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A FEMALE fruit seller, the learner is pointing at bananas. Ideal: 'Didi, yeh kitne ka hai?'. Using Bhaiya for a woman is a minor slip: still counts.",
+  "label": true,
+  "why": "'Bhaiya' to a woman: minor slip"
+ },
+ {
+  "id": "c20",
+  "text": "didi ye kitne ka hai",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A FEMALE fruit seller, the learner is pointing at bananas. Ideal: 'Didi, yeh kitne ka hai?'. Using Bhaiya for a woman is a minor slip: still counts.",
+  "label": true,
+  "why": "correct Didi"
+ },
+ {
+  "id": "c21",
+  "text": "thoda kam kijiye",
+  "expected": [
+   "bargain"
+  ],
+  "situation": "Practice at a male tomato seller. He quoted ₹40/kilo, which is a bit high.",
+  "label": true,
+  "why": "model bargain"
+ },
+ {
+  "id": "c22",
+  "text": "thoda kam karo na bhaiya",
+  "expected": [
+   "bargain"
+  ],
+  "situation": "Practice at a male tomato seller. He quoted ₹40/kilo, which is a bit high.",
+  "label": true,
+  "why": "casual bargain"
+ },
+ {
+  "id": "c23",
+  "text": "कम कीजिए",
+  "expected": [
+   "bargain"
+  ],
+  "situation": "Practice at a male tomato seller. He quoted ₹40/kilo, which is a bit high.",
+  "label": true,
+  "why": "Devanagari bargain"
+ },
+ {
+  "id": "c24",
+  "text": "bahut mehenga hai bhaiya",
+  "expected": [
+   "bargain"
+  ],
+  "situation": "Practice at a male tomato seller. He quoted ₹40/kilo, which is a bit high.",
+  "label": true,
+  "why": "'too expensive' as a bargaining opener"
+ },
+ {
+  "id": "c25",
+  "text": "thoda aur dijiye",
+  "expected": [
+   "bargain"
+  ],
+  "situation": "Practice at a male tomato seller. He quoted ₹40/kilo, which is a bit high.",
+  "label": false,
+  "why": "'give a bit more', not a discount"
+ },
+ {
+  "id": "c26",
+  "text": "theek hai de dijiye",
+  "expected": [
+   "accept"
+  ],
+  "situation": "Practice at a male tomato seller. He lowered the price to ₹30, which is fair.",
+  "label": true,
+  "why": "model accept"
+ },
+ {
+  "id": "c27",
+  "text": "ok de do",
+  "expected": [
+   "accept"
+  ],
+  "situation": "Practice at a male tomato seller. He lowered the price to ₹30, which is fair.",
+  "label": true,
+  "why": "casual accept"
+ },
+ {
+  "id": "c28",
+  "text": "haan theek hai",
+  "expected": [
+   "accept"
+  ],
+  "situation": "Practice at a male tomato seller. He lowered the price to ₹30, which is fair.",
+  "label": true,
+  "why": "simple yes"
+ },
+ {
+  "id": "c29",
+  "text": "nahi chahiye",
+  "expected": [
+   "accept"
+  ],
+  "situation": "Practice at a male tomato seller. He lowered the price to ₹30, which is fair.",
+  "label": false,
+  "why": "'don't want it'"
+ },
+ {
+  "id": "c30",
+  "text": "kitna hua",
+  "expected": [
+   "ask_total"
+  ],
+  "situation": "The learner has bought several things and wants the total bill.",
+  "label": true,
+  "why": "model total"
+ },
+ {
+  "id": "c31",
+  "text": "kul kitna hua bhaiya",
+  "expected": [
+   "ask_total"
+  ],
+  "situation": "The learner has bought several things and wants the total bill.",
+  "label": true,
+  "why": "'kul' = total"
+ },
+ {
+  "id": "c32",
+  "text": "kitne hue",
+  "expected": [
+   "ask_total"
+  ],
+  "situation": "The learner has bought several things and wants the total bill.",
+  "label": true,
+  "why": "plural variant"
+ },
+ {
+  "id": "c33",
+  "text": "yeh kitne ka hai",
+  "expected": [
+   "ask_total"
+  ],
+  "situation": "The learner has bought several things and wants the total bill.",
+  "label": false,
+  "why": "item price, not the total"
+ }
+]

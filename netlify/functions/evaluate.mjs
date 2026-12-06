@@ -1,6 +1,8 @@
 // Judges a learner's spoken/typed Hindi with Gemini and returns short, specific feedback.
 // The app falls back to a rule-based grader if this endpoint fails, so learning never blocks on AI.
 const MODELS = [process.env.TEXT_MODEL, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"].filter(Boolean);
+const PROMPT_VERSION = "v1";
+const LANGS = { en: "English", ta: "Tamil", te: "Telugu", kn: "Kannada", ml: "Malayalam", bn: "Bengali" };
 const MOVES = ["ask_price", "ask_total", "bargain", "accept", "other"];
 
 const SYSTEM = `You are a warm, precise Hindi tutor. The learner is an adult beginner from South India (they may speak Tamil, Telugu, Kannada, Malayalam) learning to shop in Hindi at a vegetable or fruit stall.
@@ -47,18 +49,20 @@ export default async (req) => {
   const expected = [].concat(body.expected || []).filter((m) => MOVES.includes(m));
   const texts = [].concat(body.texts || []).map((t) => String(t).slice(0, 160)).filter(Boolean).slice(0, 3);
   const situation = String(body.situation || "").slice(0, 300);
+  const lang = LANGS[body.lang] ? body.lang : "en";
   if (!expected.length || !texts.length) return json({ error: "missing fields" }, 400);
 
-  const r = await judge(apiKey, expected, situation, texts);
-  if (r.ok) return json({ ...r.out, model: r.model });
+  const r = await judge(apiKey, expected, situation, texts, lang);
+  if (r.ok) return json({ ...r.out, model: r.model, promptVersion: PROMPT_VERSION });
   console.error("evaluate failed", r.errors.join(" || "));
   return json({ error: "ai unavailable" }, 502);
 };
 
-async function judge(apiKey, expected, situation, texts) {
+async function judge(apiKey, expected, situation, texts, lang = "en") {
   const user = `Expected move(s): ${expected.join(" or ")}
 Situation: ${situation}
-Learner said (best guess first, alternatives after): ${texts.map((t) => `"${t}"`).join(" | ")}`;
+Learner said (best guess first, alternatives after): ${texts.map((t) => `"${t}"`).join(" | ")}${lang !== "en" ? `
+Write "feedback" and "better.en" in ${LANGS[lang]} (native script), simple and warm, because that is the learner's mother tongue. Keep every Hindi word in Roman letters inside quotes, untranslated. "better.r" and "better.d" stay Hindi.` : ""}`;
   const errors = [];
   const deadline = Date.now() + 8500; // stay inside the function time limit
   for (const model of MODELS) {

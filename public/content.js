@@ -34,42 +34,78 @@ const priceLine = (n, perKilo, v) => ({
 });
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
-// ---------- PRE-TEST: diagnose, don't teach. No right/wrong shown until the end. ----------
-// Every multiple-choice item has an honest "I'm not sure" so guesses don't inflate the baseline.
-const PRE_TEST = [
+// ---------- TESTS: two parallel forms of equal difficulty ----------
+// Each learner gets one form as the quick check and the other as the final check, in random order
+// (counterbalanced), so the before/after gain can't be explained by one form being easier.
+// Same six slots in both forms: ask (recognise), hear (price), hear (per kilo), reply (bargain/accept),
+// reply (total), ask (produce, AI-graded). Pre-test shows no right/wrong; "I'm not sure" stops guessing.
+const FORM_A = [
   {
-    id: "pre_ask_mcq", skill: "ask", type: "mcq",
+    id: "A1_ask_mcq", skill: "ask", type: "mcq",
     prompt: "At a vegetable stall you point at the tomatoes. Which line asks the price?",
-    options: [
-      { r: "Bhaiya, yeh kitne ka hai?", en: null, correct: true },
-      { r: "Bhaiya, yeh kya hai?" },
-      { r: "Bhaiya, yeh kahaan hai?" },
-    ],
+    options: [{ r: "Bhaiya, yeh kitne ka hai?", correct: true }, { r: "Bhaiya, yeh kya hai?" }, { r: "Bhaiya, yeh kahaan hai?" }],
   },
   {
-    id: "pre_hear_audio", skill: "hear", type: "listen",
+    id: "A2_hear", skill: "hear", type: "listen",
     prompt: "The shopkeeper tells you the price. What did he say?",
     audio: priceLine(50, false),
     options: [{ label: "₹5" }, { label: "₹15" }, { label: "₹50", correct: true }, { label: "₹500" }],
   },
   {
-    id: "pre_hear_read", skill: "hear", type: "mcq",
-    prompt: "The shopkeeper says “bees rupaye”. How much is that?",
-    options: [{ label: "₹2" }, { label: "₹12" }, { label: "₹20", correct: true }, { label: "₹200" }],
+    id: "A3_hear_kilo", skill: "hear", type: "listen",
+    prompt: "You ask about onions. What's the price?",
+    audio: priceLine(20, true),
+    options: [{ label: "₹2 a kilo" }, { label: "₹12 a kilo" }, { label: "₹20 a kilo", correct: true }, { label: "₹200 a kilo" }],
   },
   {
-    id: "pre_reply_mcq", skill: "reply", type: "mcq",
+    id: "A4_reply", skill: "reply", type: "mcq",
     prompt: "He says “sau rupaye kilo” (₹100 a kilo). That feels too high. What do you say?",
-    options: [
-      { r: "Thoda kam kijiye.", correct: true },
-      { r: "Thoda aur dijiye." },
-      { r: "Bahut accha hai." },
-    ],
+    options: [{ r: "Thoda kam kijiye.", correct: true }, { r: "Thoda aur dijiye." }, { r: "Bahut accha hai." }],
   },
   {
-    id: "pre_ask_speak", skill: "ask", type: "produce", move: "ask_price",
-    prompt: "Your turn. A man is selling onions. Say or type how you'd ask him the price.",
-    situation: "A male vegetable seller, you are pointing at onions.",
+    id: "A5_total", skill: "reply", type: "mcq",
+    prompt: "You've picked tomatoes and onions. You want to know how much to pay in total. You say…",
+    options: [{ r: "Kitna hua?", correct: true }, { r: "Yeh kitne ka hai?" }, { r: "Thoda kam kijiye." }],
+  },
+  {
+    id: "A6_ask_speak", skill: "ask", type: "produce", move: "ask_price",
+    prompt: "Your turn. A man is selling potatoes. Say or type how you'd ask him the price.",
+    situation: "A male vegetable seller, you are pointing at potatoes. Ideal: 'Bhaiya, yeh kitne ka hai?'.",
+  },
+];
+
+const FORM_B = [
+  {
+    id: "B1_ask_mcq", skill: "ask", type: "mcq",
+    prompt: "A woman is selling bananas. You point at them. Which line asks the price?",
+    options: [{ r: "Didi, yeh kitne ka hai?", correct: true }, { r: "Didi, yeh kaisa hai?" }, { r: "Didi, yeh kya hai?" }],
+  },
+  {
+    id: "B2_hear", skill: "hear", type: "listen",
+    prompt: "The fruit seller tells you the price. What did she say?",
+    audio: priceLine(30, false),
+    options: [{ label: "₹3" }, { label: "₹13" }, { label: "₹30", correct: true }, { label: "₹300" }],
+  },
+  {
+    id: "B3_hear_kilo", skill: "hear", type: "listen",
+    prompt: "You ask about apples. What's the price?",
+    audio: priceLine(40, true),
+    options: [{ label: "₹4 a kilo" }, { label: "₹14 a kilo" }, { label: "₹40 a kilo", correct: true }, { label: "₹400 a kilo" }],
+  },
+  {
+    id: "B4_reply", skill: "reply", type: "mcq",
+    prompt: "She says “pachaas rupaye” (₹50). That's a fair price. What do you say?",
+    options: [{ r: "Theek hai, de dijiye.", correct: true }, { r: "Thoda kam kijiye." }, { r: "Yeh kya hai?" }],
+  },
+  {
+    id: "B5_total", skill: "reply", type: "mcq",
+    prompt: "You've bought bananas and apples. You want the full amount to pay. You say…",
+    options: [{ r: "Kitna hua?", correct: true }, { r: "Yeh kitne ka hai?" }, { r: "Thoda aur dijiye." }],
+  },
+  {
+    id: "B6_ask_speak", skill: "ask", type: "produce", move: "ask_price",
+    prompt: "New stall. A woman is selling mangoes. Say or type how you'd ask her the price.",
+    situation: "A FEMALE fruit seller, you are pointing at mangoes. Ideal: 'Didi, yeh kitne ka hai?'. Using Bhaiya for a woman is a minor slip: still counts as asking the price, but mention Didi.",
   },
 ];
 
@@ -132,51 +168,6 @@ const PRACTICE = {
   ],
 };
 
-// ---------- POST-TEST: same three skills, NEW situations and numbers (transfer, not memory) ----------
-const POST_TEST = [
-  {
-    id: "post_hear_audio1", skill: "hear", type: "listen",
-    prompt: "A fruit seller tells you the price. What did she say?",
-    audio: priceLine(30, false),
-    options: [{ label: "₹3" }, { label: "₹13" }, { label: "₹30", correct: true }, { label: "₹300" }],
-  },
-  {
-    id: "post_hear_audio2", skill: "hear", type: "listen",
-    prompt: "You ask about bananas. What's the price?",
-    audio: priceLine(40, true),
-    options: [{ label: "₹14 a kilo" }, { label: "₹40 a kilo", correct: true }, { label: "₹4 a kilo" }, { label: "₹400 a kilo" }],
-  },
-  {
-    id: "post_ask_build", skill: "ask", type: "build",
-    prompt: "Build the question to ask a shopkeeper the price.",
-    answer: ["Bhaiya,", "yeh", "kitne", "ka", "hai?"],
-    extra: ["kya"],
-  },
-  {
-    id: "post_reply_mcq", skill: "reply", type: "mcq",
-    prompt: "She says “pachaas rupaye”. That's fine with you. What do you say?",
-    options: [
-      { r: "Theek hai, de dijiye.", correct: true },
-      { r: "Thoda kam kijiye." },
-      { r: "Kitna hua?" },
-    ],
-  },
-  {
-    id: "post_reply_total", skill: "reply", type: "mcq",
-    prompt: "You've bought bananas and apples. You want the full amount to pay. You say…",
-    options: [
-      { r: "Kitna hua?", correct: true },
-      { r: "Yeh kitne ka hai?" },
-      { r: "Thoda aur dijiye." },
-    ],
-  },
-  {
-    id: "post_ask_speak", skill: "ask", type: "produce", move: "ask_price",
-    prompt: "New stall. A woman is selling bananas. Say or type how you'd ask her the price.",
-    situation: "A FEMALE fruit seller, you are pointing at bananas. Ideal: 'Didi, yeh kitne ka hai?'. Using Bhaiya for a woman is a minor slip: still counts as asking the price, but mention Didi.",
-  },
-];
-
 // 1-minute delayed check (open the link again tomorrow): 3 fresh items, one per skill.
 const RECALL = [
   {
@@ -204,7 +195,7 @@ function allSpeakableLines() {
   [10, 20, 30, 40, 50, 100].forEach((n) => { lines.push(priceLine(n, false)); lines.push(priceLine(n, true)); });
   LESSON.forEach((c) => (c.breakdown || []).forEach((b) => lines.push(b)));
   lines.push(...practiceShopkeeperLines());
-  [...PRE_TEST, ...POST_TEST, ...RECALL].forEach((q) => q.audio && lines.push(q.audio));
+  [...FORM_A, ...FORM_B, ...RECALL].forEach((q) => q.audio && lines.push(q.audio));
   [30, 50, 20, 100, 40].forEach((n) => lines.push({ r: cap(num(n).r) + " rupaye.", d: num(n).d + " रुपये।" }));
   const seen = new Set();
   return lines.filter((l) => { const k = l.d + "|" + (l.v || "f"); if (seen.has(k)) return false; seen.add(k); return true; });
@@ -217,4 +208,35 @@ function practiceShopkeeperLines() {
     { r: "Achha, aapke liye tees rupaye.", d: "अच्छा, आपके लिए तीस रुपये।", en: "Okay, for you, thirty rupees." },
     { r: "Ye lijiye, phir aaiyega!", d: "ये लीजिए, फिर आइएगा!", en: "Here you go, do come again!" },
   ];
+}
+
+// Every English explanation that can be shown in the learner's mother tongue (used by the app and /warm.html).
+const UI_STRINGS = [
+  "Namaste! I'm <b>Meera didi</b>. Pehle ek quick check, just to see where you're starting.",
+  "Six questions, nothing graded. Tap “I'm not sure” whenever you don't know. It helps Meera focus on what's new for you.",
+  "Final check! <b>Aap kar loge.</b> Answer like you're at a real stall.",
+  "New shops and new prices. No hints this time.",
+  "You got this right in the quick check. Skip ahead, or use this as a refresher.",
+  "<b>Chalo, market chalte hain!</b> Let's go to the market.",
+  "One sentence works at almost every shop. <b>Pehle suniye</b> (listen first), then look at the parts.",
+  "Word by word (tap any part to hear it)", "If the seller is a woman", "Now you say it", "Say it out loud. You'll get feedback straight away.",
+  "Listen and tap the price", "Quick check", "Right", "Not this one", "Sahi! That works", "Almost. Try it like this",
+  "Ramesh bhaiya sells tomatoes. <b>Bol ke dekho!</b> Talk to him like you would for real. Speak or type.",
+  "You just bought tomatoes in Hindi", "You asked the price, understood it, bargained and accepted. Next, a final check in new situations.",
+  "Listen again", "Tap the speaker on his message. Hint: chaalees.", "₹40 a kilo.", "Show me how",
+];
+function allTranslatable() {
+  const out = [...UI_STRINGS];
+  [...FORM_A, ...FORM_B, ...RECALL].forEach((q) => out.push(q.prompt));
+  LESSON.forEach((c) => {
+    out.push(c.title, c.body, c.note);
+    (c.breakdown || []).forEach((b) => out.push(b.en));
+    if (c.tip) out.push(c.tip.en);
+    (c.phrases || []).forEach((x) => { out.push(x.when, x.p.en); });
+    if (c.check) { out.push(c.check.prompt); c.check.options.forEach((o) => out.push(o.why)); }
+  });
+  PRACTICE.steps.forEach((st) => out.push(st.coach));
+  Object.values(PHRASES).forEach((p) => out.push(p.en));
+  practiceShopkeeperLines().forEach((p) => out.push(p.en));
+  return [...new Set(out.filter(Boolean))];
 }
