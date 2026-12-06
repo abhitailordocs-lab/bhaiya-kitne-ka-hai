@@ -35,11 +35,11 @@ document.getElementById("tr").onclick = async () => {
   for (const [code, name] of [["ta", "Tamil"], ["te", "Telugu"], ["kn", "Kannada"], ["ml", "Malayalam"], ["bn", "Bengali"]]) {
     const li = document.createElement("li"); ol.appendChild(li);
     let done = 0;
-    for (let i = 0; i < all.length; i += 30) {
+    for (let i = 0; i < all.length; i += 10) {
       li.textContent = `${name}: ${done}/${all.length} …`;
-      const r = await fetch("/api/translate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lang: code, strings: all.slice(i, i + 30) }) }).then(r => r.json()).catch(() => ({ map: {} }));
+      const r = await fetch("/api/translate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lang: code, strings: all.slice(i, i + 10) }) }).then(r => r.json()).catch(() => ({ map: {} }));
       done += Object.keys(r.map || {}).length;
-      await new Promise(res => setTimeout(res, 1500));
+      await new Promise(res => setTimeout(res, 1200));
     }
     li.textContent = `${name}: ${done}/${all.length} ${done >= all.length ? "✓" : "(run again to fill the rest)"}`;
   }
