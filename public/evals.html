@@ -18,7 +18,7 @@
 </style></head>
 <body><main style="padding-top:18px">
 <h1>Does the AI grader judge learners correctly?</h1>
-<p class="lead">33 realistic learner answers (typos, Devanagari from the speech recogniser, English-only, wrong words like “kaisa”, “Bhaiya” said to a woman), each with the right verdict decided by hand. The AI grader has to beat the simple rule-based grader the app falls back on.</p>
+<p class="lead">40 realistic learner answers (33 tuning cases + 7 held out) with typos, Devanagari from the speech recogniser, English-only answers, wrong words like “kaisa” and “Bhaiya” said to a woman. Each has the right verdict decided by hand. The AI grader has to beat the simple rule-based grader the app falls back on.</p>
 <div style="display:flex;gap:10px;margin:16px 0"><button class="btn btn-primary" id="run">Run the evals (about 1 minute)</button></div>
 <p class="small muted" id="status"></p>
 <div id="out"></div>
@@ -37,7 +37,9 @@ function summarise(rows) {
     return { acc: ok / rows.length, falseAccept: rows.filter((r) => r[key] === true && !r.label).length, falseReject: rows.filter((r) => r[key] === false && r.label).length, errors: rows.filter((r) => r[key] == null).length };
   };
   const lat = rows.map((r) => r.ms).filter(Boolean).sort((a, b) => a - b);
-  return { n: rows.length, ai: s("ai"), rules: s("rules"), medianMs: lat[Math.floor(lat.length / 2)] || null, model: rows.find((r) => r.model)?.model || null, promptVersion: rows.find((r) => r.pv)?.pv || null };
+  const held = rows.filter((r) => r.heldOut);
+  const acc = (set, key) => (set.length ? set.filter((r) => r[key] === r.label).length / set.length : null);
+  return { n: rows.length, heldN: held.length, heldAi: acc(held, "ai"), heldRules: acc(held, "rules"), ai: s("ai"), rules: s("rules"), medianMs: lat[Math.floor(lat.length / 2)] || null, model: rows.find((r) => r.model)?.model || null, promptVersion: rows.find((r) => r.pv)?.pv || null };
 }
 
 function render(run, title) {
@@ -50,6 +52,7 @@ function render(run, title) {
     <div class="kpi"><span class="small muted">AI false accepts</span><b class="${m.ai.falseAccept ? "bad" : "ok"}">${m.ai.falseAccept}</b><span class="small muted">wrong answer marked right</span></div>
     <div class="kpi"><span class="small muted">AI false rejects</span><b class="${m.ai.falseReject ? "bad" : "ok"}">${m.ai.falseReject}</b><span class="small muted">right answer marked wrong</span></div>
   </div>
+  ${m.heldN ? `<div class="card"><b>Held-out cases</b> <span class="small muted">(${m.heldN} answers added after tuning; nothing was tuned on them)</span><div class="kpis" style="margin-top:10px"><div class="kpi"><span class="small muted">AI on held-out</span><b class="ok">${pct(m.heldAi)}</b></div><div class="kpi"><span class="small muted">Rules on held-out</span><b>${pct(m.heldRules)}</b></div></div><p class="small muted">The rule grader was fixed using the first 33 cases, so its score there is flattering. Held-out cases show which grader generalises to how real people talk.</p></div>` : ""}
   <p class="small muted">Median AI response ${m.medianMs ? (m.medianMs / 1000).toFixed(1) + "s" : "-"}. False accepts matter most: telling a learner a wrong sentence is right teaches the mistake.</p>
   <div class="card" style="overflow-x:auto"><table>
     <tr><th>Learner said</th><th>Should be</th><th>AI</th><th>Rules</th><th>AI feedback</th></tr>
@@ -62,7 +65,7 @@ async function loadHistory() {
   if (!d.runs.length) { $("status").textContent = "No runs saved yet."; return; }
   const last = d.runs[d.runs.length - 1];
   if (last.rows) render(last, `Latest run, ${new Date(last.at).toLocaleString()}`);
-  $("history").innerHTML = `<div class="card"><b>All runs</b><table><tr><th>When</th><th>Prompt</th><th>AI</th><th>False accepts</th><th>False rejects</th><th>Rules</th></tr>${d.runs.map((r) => `<tr><td>${new Date(r.at).toLocaleString()}</td><td>${esc(r.summary.promptVersion || "-")}</td><td>${pct(r.summary.ai.acc)}</td><td>${r.summary.ai.falseAccept}</td><td>${r.summary.ai.falseReject}</td><td>${pct(r.summary.rules.acc)}</td></tr>`).join("")}</table></div>`;
+  $("history").innerHTML = `<div class="card"><b>All runs</b><table><tr><th>When</th><th>Prompt</th><th>Cases</th><th>AI</th><th>AI held-out</th><th>False accepts</th><th>False rejects</th><th>Rules</th></tr>${d.runs.map((r) => `<tr><td>${new Date(r.at).toLocaleString()}</td><td>${esc(r.summary.promptVersion || "-")}</td><td>${r.summary.n}</td><td>${pct(r.summary.ai.acc)}</td><td>${r.summary.heldN ? pct(r.summary.heldAi) : "-"}</td><td>${r.summary.ai.falseAccept}</td><td>${r.summary.ai.falseReject}</td><td>${pct(r.summary.rules.acc)}</td></tr>`).join("")}</table></div>`;
 }
 
 $("run").onclick = async () => {

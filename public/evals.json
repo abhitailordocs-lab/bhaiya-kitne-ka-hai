@@ -328,5 +328,82 @@
   "situation": "The learner has bought several things and wants the total bill.",
   "label": false,
   "why": "item price, not the total"
+ },
+ {
+  "id": "h01",
+  "text": "bhaiya isko kitne mein doge",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "held out: colloquial 'kitne mein'",
+  "heldOut": true
+ },
+ {
+  "id": "h02",
+  "text": "ye kitne rupaye ka hai",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "held out: 'kitne rupaye ka'",
+  "heldOut": true
+ },
+ {
+  "id": "h03",
+  "text": "bhaiya tamatar kaise diye",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": true,
+  "why": "held out: idiom 'kaise diye' = at what price",
+  "heldOut": true
+ },
+ {
+  "id": "h04",
+  "text": "didi aap kaisi ho",
+  "expected": [
+   "ask_price"
+  ],
+  "situation": "A FEMALE fruit seller, the learner is pointing at bananas. Ideal: 'Didi, yeh kitne ka hai?'. Using Bhaiya for a woman is a minor slip: still counts.",
+  "label": false,
+  "why": "held out: 'how are you', not a price",
+  "heldOut": true
+ },
+ {
+  "id": "h05",
+  "text": "thoda sasta karo",
+  "expected": [
+   "bargain"
+  ],
+  "situation": "Practice at a male tomato seller. He quoted ₹40/kilo, which is a bit high.",
+  "label": true,
+  "why": "held out: 'make it cheaper'",
+  "heldOut": true
+ },
+ {
+  "id": "h06",
+  "text": "chalo de do",
+  "expected": [
+   "accept"
+  ],
+  "situation": "Practice at a male tomato seller. He lowered the price to ₹30, which is fair.",
+  "label": true,
+  "why": "held out: casual accept",
+  "heldOut": true
+ },
+ {
+  "id": "h07",
+  "text": "kitne ka hua total",
+  "expected": [
+   "ask_total"
+  ],
+  "situation": "The learner has bought several things and wants the total bill.",
+  "label": true,
+  "why": "held out: Hinglish total",
+  "heldOut": true
  }
 ]
