@@ -1,14 +1,14 @@
 // Offline rule-based grader. The app uses it when the AI is unavailable, and /evals.html uses it as the baseline the AI must beat.
 function normalise(s) {
-  const map = [["कैसा", "kaisa"], ["कैसे", "kaise"], ["क्या", "kya"], ["कहाँ", "kahaan"], ["कितने", "kitne"], ["कितना", "kitna"], ["कितनी", "kitni"], ["का", "ka"], ["की", "ki"], ["के", "ke"], ["है", "hai"], ["हुआ", "hua"], ["कम", "kam"], ["ठीक", "theek"], ["दीजिए", "dijiye"], ["दीजिये", "dijiye"], ["दे", "de"], ["दो", "do"], ["भैया", "bhaiya"], ["भइया", "bhaiya"], ["दीदी", "didi"], ["यह", "yeh"], ["ये", "yeh"], ["कीजिए", "kijiye"], ["कीजिये", "kijiye"], ["थोड़ा", "thoda"], ["हाँ", "haan"]];
+  const map = [["कैसा", "kaisa"], ["कैसे", "kaise"], ["क्या", "kya"], ["कहाँ", "kahaan"], ["कितने", "kitne"], ["कितना", "kitna"], ["कितनी", "kitni"], ["का", "ka"], ["की", "ki"], ["के", "ke"], ["है", "hai"], ["हुआ", "hua"], ["कम", "kam"], ["ठीक", "theek"], ["दीजिए", "dijiye"], ["दीजिये", "dijiye"], ["दे", "de"], ["दो", "do"], ["भैया", "bhaiya"], ["भइया", "bhaiya"], ["दीदी", "didi"], ["यह", "yeh"], ["ये", "yeh"], ["कीजिए", "kijiye"], ["कीजिये", "kijiye"], ["थोड़ा", "thoda"], ["हाँ", "haan"], ["महंगा", "mehenga"], ["महँगा", "mehenga"], ["ज़्यादा", "zyada"], ["ज्यादा", "zyada"], ["हुए", "hue"]];
   let x = " " + s.toLowerCase().replace(/[?.,!।]/g, " ") + " ";
   map.forEach(([a, b]) => { x = x.split(a).join(b); });
   return x.replace(/\s+/g, " ");
 }
 function detectMove(t) {
-  if (/kit+n[aei]?\s*hu?a/.test(t)) return "ask_total";
-  if (/\bkit+n[aei]\s+k[aei]\b/.test(t) || /\b(rate|daam|bhaav|bhav)\b/.test(t)) return "ask_price";
-  if (/\bkam\b/.test(t)) return "bargain";
+  if (/kit+n[aeiy]{1,2}\s*hu?[aeo]\b/.test(t)) return "ask_total";
+  if (/\bkit+n(?:[aei]|ey)\s+k[aei]\b/.test(t) || /\b(rate|daam|bhaav|bhav)\b/.test(t)) return "ask_price";
+  if (/\bkam\b/.test(t) || /\b(mehe?nga|zyada|jyada)\b/.test(t)) return "bargain";
   if (/(th?ee?k|thik|tik)\s*hai|\bde\s*(do|dijiye|dijie|dena)\b|\bhaan\b|\bok(ay)?\b/.test(t)) return "accept";
   return "other";
 }

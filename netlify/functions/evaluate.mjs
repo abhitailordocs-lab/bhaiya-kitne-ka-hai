@@ -1,7 +1,7 @@
 // Judges a learner's spoken/typed Hindi with Gemini and returns short, specific feedback.
 // The app falls back to a rule-based grader if this endpoint fails, so learning never blocks on AI.
 const MODELS = [process.env.TEXT_MODEL, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"].filter(Boolean);
-const PROMPT_VERSION = "v1";
+const PROMPT_VERSION = "v2"; // v2: price complaints count as bargaining (eval false reject c24)
 const LANGS = { en: "English", ta: "Tamil", te: "Telugu", kn: "Kannada", ml: "Malayalam", bn: "Bengali" };
 const MOVES = ["ask_price", "ask_total", "bargain", "accept", "other"];
 
@@ -11,7 +11,7 @@ You will get: the move(s) the learner was asked to perform, the situation, and w
 Moves:
 - ask_price: asking the price of an item. Correct examples: "Bhaiya, yeh kitne ka hai?", "yeh kitne ka hai", "kitne ki hai", "kitne ke hain", "kya rate hai", "kitne ka diya". The key part is "kitne ka/ki/ke hai". NOT correct: "kitne kaisa hai" or "yeh kaisa hai" (kaisa = how/what kind, so it asks what something is like, not its price); "kya hai" (what is it); "kahaan hai" (where is it); English-only sentences ("what is the price"), since the goal is Hindi. A small slip like "kitna ka hai" still counts.
 - ask_total: asking for the total bill: "Kitna hua?", "kul kitna hua", "kitne hue".
-- bargain: asking for a lower price: "Thoda kam kijiye", "thoda kam karo", "kam kar do", "kuch kam kijiye".
+- bargain: asking for a lower price: "Thoda kam kijiye", "thoda kam karo", "kam kar do", "kuch kam kijiye". Saying the price is too high also counts, because that is how shoppers in India open a bargain: "bahut mehenga hai", "mehenga hai bhaiya", "zyada hai", "itna zyada?". Asking for MORE quantity ("thoda aur dijiye") is NOT bargaining.
 - accept: agreeing to buy: "Theek hai, de dijiye", "theek hai", "de do", "haan, de dijiye", "chalo theek hai".
 - other: anything else.
 
