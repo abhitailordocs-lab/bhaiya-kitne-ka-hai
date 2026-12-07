@@ -5,7 +5,7 @@ import { getStore } from "@netlify/blobs";
 import { createHash } from "node:crypto";
 
 const LANGS = { ta: "Tamil", te: "Telugu", kn: "Kannada", ml: "Malayalam", bn: "Bengali" };
-const MODELS = [process.env.TRANSLATE_MODEL, "gemini-3.5-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"].filter(Boolean);
+const MODELS = [process.env.TRANSLATE_MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite"].filter(Boolean);
 
 const rules = (language) => `You translate short explanations in a Hindi-learning app into ${language}, for an adult beginner whose mother tongue is ${language} and who is learning Hindi to shop at vegetable stalls.
 Rules:
@@ -43,8 +43,10 @@ export default async (req) => {
   const errors = [];
   for (const model of MODELS) {
     const left = deadline - Date.now(); if (left < 2000) break;
+    const isLast = model === MODELS[MODELS.length - 1];
     try {
-      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), left);
+      // Give the stronger model up to 5.5s, so a faster model always has time to answer.
+      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), isLast ? left : Math.min(left - 3000, 5500));
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST", signal: ctl.signal,
         headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
@@ -65,7 +67,7 @@ export default async (req) => {
     } catch (e) { errors.push(`${model} ${e.name}`); }
   }
   console.error("translate failed", errors.join(" | "));
-  return json({ map, error: "partial" });
+  return json({ map, error: "partial", detail: errors.join(" | ") });
 };
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
