@@ -37,7 +37,7 @@
     for (let i = 0; i < todo.length; i += 8) {
       onProgress && onProgress(Math.round((i / todo.length) * 100));
       try {
-        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
+        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 26000);
         const res = await fetch("/api/translate", { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ lang: tl, strings: todo.slice(i, i + 8) }) });
         clearTimeout(tm);
         const j = await res.json(); Object.assign(have, j.map || {});
