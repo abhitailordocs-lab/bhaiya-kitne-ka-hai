@@ -17,7 +17,7 @@ const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
 export default async (req) => {
   const need = process.env.STATS_KEY;
   if (need && new URL(req.url).searchParams.get("key") !== need) return new Response("forbidden", { status: 403 });
-  const store = getStore("events-v2");
+  const store = getStore("events-v3");
   const [starts, completes, answers, practice, recalls, hints] = await Promise.all(
     ["start", "complete", "answer", "practice", "recall", "hint"].map((e) => readAll(store, `ev/${e}/`))
   );
