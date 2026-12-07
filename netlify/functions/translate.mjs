@@ -11,7 +11,6 @@ const rules = (language) => `You translate short explanations in a Hindi-learnin
 Rules:
 - Context: these are short instructions, button-like labels and tutor lines shown on a phone screen while the learner practises. The learner reads ${language} comfortably.
 - Write what a native ${language} speaker would naturally say, not a word-for-word translation. Use correct grammar, natural word order and sentence structure for ${language}. Prefer short, everyday spoken ${language} (the way people talk and text in cities today), never formal, literary or bookish words.
-- Read every translation once more as a native speaker before answering, and fix anything awkward, ungrammatical or unnatural.
 - Keep every Hindi word or phrase that is written in Roman letters EXACTLY as written, untranslated (e.g. Bhaiya, Didi, yeh, kitne ka hai, Kitna hua, Thoda kam kijiye, chaalees, rupaye, kilo, sabzi wala, Meera). Keep their quotes.
 - Keep ₹ amounts, digits and HTML tags such as <b>…</b> exactly, around the matching words.
 - Return a JSON array with exactly one translation per input string, in the same order.`;
@@ -39,21 +38,21 @@ export default async (req) => {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return json({ map, error: "not configured" });
-  const deadline = Date.now() + 9000;
+  const deadline = Date.now() + 24000;
   const errors = [];
   for (const model of MODELS) {
     const left = deadline - Date.now(); if (left < 2000) break;
     const isLast = model === MODELS[MODELS.length - 1];
     try {
       // Give the stronger model up to 5.5s, so a faster model always has time to answer.
-      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), isLast ? left : Math.min(left - 3000, 5500));
+      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), isLast ? left : Math.min(left - 6000, 14000));
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST", signal: ctl.signal,
         headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: rules(LANGS[lang]) }] },
           contents: [{ role: "user", parts: [{ text: JSON.stringify(missing) }] }],
-          generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: { type: "ARRAY", items: { type: "STRING" } } },
+          generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: { type: "ARRAY", items: { type: "STRING" } }, ...(model.includes("lite") ? {} : { thinkingConfig: { thinkingLevel: "low" } }) },
         }),
       });
       clearTimeout(timer);
