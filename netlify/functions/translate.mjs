@@ -5,11 +5,13 @@ import { getStore } from "@netlify/blobs";
 import { createHash } from "node:crypto";
 
 const LANGS = { ta: "Tamil", te: "Telugu", kn: "Kannada", ml: "Malayalam", bn: "Bengali" };
-const MODELS = [process.env.TRANSLATE_MODEL, "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"].filter(Boolean);
+const MODELS = [process.env.TRANSLATE_MODEL, "gemini-3.5-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"].filter(Boolean);
 
 const rules = (language) => `You translate short explanations in a Hindi-learning app into ${language}, for an adult beginner whose mother tongue is ${language} and who is learning Hindi to shop at vegetable stalls.
 Rules:
-- Translate the English into simple, warm, everyday ${language} in its native script, the way a friendly tutor would say it. Short and natural, not formal or literary.
+- Context: these are short instructions, button-like labels and tutor lines shown on a phone screen while the learner practises. The learner reads ${language} comfortably.
+- Write what a native ${language} speaker would naturally say, not a word-for-word translation. Use correct grammar, natural word order and sentence structure for ${language}. Prefer short, everyday spoken ${language} (the way people talk and text in cities today), never formal, literary or bookish words.
+- Read every translation once more as a native speaker before answering, and fix anything awkward, ungrammatical or unnatural.
 - Keep every Hindi word or phrase that is written in Roman letters EXACTLY as written, untranslated (e.g. Bhaiya, Didi, yeh, kitne ka hai, Kitna hua, Thoda kam kijiye, chaalees, rupaye, kilo, sabzi wala, Meera). Keep their quotes.
 - Keep ₹ amounts, digits and HTML tags such as <b>…</b> exactly, around the matching words.
 - Return a JSON array with exactly one translation per input string, in the same order.`;
@@ -29,7 +31,7 @@ export default async (req) => {
   if (!strings.length) return json({ map: {} });
 
   const store = getStore("translations");
-  const key = (s) => `${lang}/${createHash("sha1").update(s).digest("hex")}`;
+  const key = (s) => `v2/${lang}/${createHash("sha1").update(s).digest("hex")}`; // v2: better prompt after Telugu tester feedback
   const map = {};
   await Promise.all(strings.map(async (s) => { try { const v = await store.get(key(s)); if (v) map[s] = v; } catch {} }));
   const missing = strings.filter((s) => !(s in map));

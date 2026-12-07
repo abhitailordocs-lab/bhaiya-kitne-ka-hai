@@ -225,3 +225,19 @@ body.no-deva .num .deva { display: none; }
 .spinner { width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: spin .7s linear infinite; vertical-align: -3px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* v2: levels per skill + Meera's analysis */
+.lvl { padding: 6px 16px; }
+.lvl-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 12px 0; }
+.lvl-row + .lvl-row { border-top: 1px solid var(--line); }
+.lvl-name { font-family: var(--display); font-weight: 600; font-size: 17px; }
+.lvl-meter { display: inline-flex; gap: 4px; }
+.lvl-meter i { width: 18px; height: 8px; border-radius: 4px; background: var(--raised); }
+.lvl-meter i.on { background: var(--mint); }
+.lvl-tag { font-size: 14px; font-weight: 600; padding: 3px 10px; border-radius: 99px; display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; }
+.lvl-tag.l0 { background: var(--saffron-soft); color: var(--saffron); }
+.lvl-tag.l1 { background: var(--violet-soft); color: var(--violet-ink); }
+.lvl-tag.l2 { background: var(--mint-soft); color: var(--mint); }
+.say .plan { margin: 8px 0 0; padding-left: 18px; }
+.say .plan li { margin: 3px 0; }
+.step h2 { margin-top: 14px; }

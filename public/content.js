@@ -109,51 +109,32 @@ const FORM_B = [
   },
 ];
 
-// ---------- LESSON: one idea per card, hear it before you read rules ----------
-const LESSON = [
-  {
-    id: "l_scene", kind: "scene",
-    title: "Your first evening market",
-    body: "You've just moved to Gurugram for work. The sabzi wala near your PG has no price tags. In the next few minutes you'll learn three things: ask the price, understand the answer, and reply politely.",
-  },
-  {
-    id: "l_ask", kind: "phrase", skill: "ask",
-    title: "1. Ask the price",
-    phrase: PHRASES.askBhaiya,
-    breakdown: [
-      { r: "Bhaiya", d: "भैया", en: "brother: the friendly, respectful way to address a male shopkeeper" },
-      { r: "yeh", d: "यह", en: "this (just point, you don't need the vegetable's name)" },
-      { r: "kitne ka", d: "कितने का", en: "how much (for)" },
-      { r: "hai?", d: "है?", en: "is?" },
-    ],
-    tip: { r: "Didi, yeh kitne ka hai?", d: "दीदी, यह कितने का है?", en: "If the seller is a woman, say Didi (sister) instead of Bhaiya." },
-    repeat: { move: "ask_price", target: PHRASES.askBhaiya },
-  },
-  {
-    id: "l_numbers", kind: "numbers", skill: "hear",
-    title: "2. Understand the price",
-    body: "Most everyday prices are in tens. Learn these six and you can follow most answers. Tap each to hear it.",
-    note: "You'll usually hear “rupaye” (rupees) after the number, and “kilo” if the price is per kilo.",
-    drill: [30, 50, 20, 100, 40],
-  },
-  {
-    id: "l_reply", kind: "phrases", skill: "reply",
-    title: "3. Reply: bargain or buy",
-    phrases: [
-      { p: PHRASES.less, when: "Price feels high? Ask politely for a little less. “Kijiye” makes it polite." },
-      { p: PHRASES.ok, when: "Happy with the price? Accept and ask for it." },
-      { p: PHRASES.total, when: "Bought a few things? Ask for the total." },
-    ],
-    check: {
-      prompt: "You've picked tomatoes and onions. You want to pay. What do you ask?",
-      options: [
-        { r: "Kitna hua?", correct: true, why: "“Kitna hua?” means “how much has it come to?”: the total." },
-        { r: "Yeh kitne ka hai?", why: "This asks the price of one item, not your total bill." },
-        { r: "Thoda kam kijiye.", why: "This asks for a discount, not the total." },
-      ],
-    },
-  },
+// ---------- LESSON v2: short, hands-on steps. The quick check sets a level per skill
+// (listening, reading, speaking) and the app builds each learner's own step list from these pieces. ----------
+const CHUNKS = [
+  { r: "Bhaiya", d: "भैया", en: "Brother: polite way to call a male seller" },
+  { r: "yeh", d: "यह", en: "this (just point at it)" },
+  { r: "kitne ka hai?", d: "कितने का है?", en: "how much is it?" },
 ];
+const BUILD = { answer: ["Bhaiya,", "yeh", "kitne", "ka", "hai?"], distract: ["kya", "kaisa"] };
+
+// Full shop sentences for learners whose listening is already confident.
+const SENTENCES = [
+  { n: 40, r: "Tamatar chaalees rupaye kilo hain.", d: "टमाटर चालीस रुपये किलो हैं।", en: "Tomatoes are 40 rupees a kilo." },
+  { n: 30, r: "Pyaaz tees rupaye kilo.", d: "प्याज़ तीस रुपये किलो।", en: "Onions, 30 rupees a kilo." },
+  { n: 100, r: "Seb sau rupaye kilo hain.", d: "सेब सौ रुपये किलो हैं।", en: "Apples are 100 rupees a kilo." },
+  { n: 20, r: "Aloo bees rupaye kilo.", d: "आलू बीस रुपये किलो।", en: "Potatoes, 20 rupees a kilo." },
+  { n: 50, r: "Kele pachaas rupaye darjan.", d: "केले पचास रुपये दर्जन।", en: "Bananas, 50 rupees a dozen." },
+];
+
+const REPLIES = [
+  { p: PHRASES.less, when: "Price too high? Ask for a little less.", q: "₹100 a kilo feels too high. You say…" },
+  { p: PHRASES.ok, when: "Price is fine? Say yes and take it.", q: "₹30 is a fair price. You want to buy. You say…" },
+  { p: PHRASES.total, when: "Bought a few things? Ask for the total.", q: "You picked 3 vegetables. You want to pay. You say…" },
+];
+
+const LEVEL_NAMES = ["Beginner", "Building", "Confident"];
+const SKILL3 = { listen: "Listening", read: "Reading", speak: "Speaking" };
 
 // ---------- PRACTICE: a guided role-play. Shopkeeper lines are scripted (consistent, cacheable audio);
 // Gemini only judges what the learner says and gives feedback. ----------
@@ -193,7 +174,8 @@ function allSpeakableLines() {
   const lines = [...Object.values(PHRASES)];
   NUMBERS.forEach((x) => lines.push({ r: x.r, d: x.d }));
   [10, 20, 30, 40, 50, 100].forEach((n) => { lines.push(priceLine(n, false)); lines.push(priceLine(n, true)); });
-  LESSON.forEach((c) => (c.breakdown || []).forEach((b) => lines.push(b)));
+  CHUNKS.forEach((b) => lines.push(b));
+  SENTENCES.forEach((x) => lines.push(x));
   lines.push(...practiceShopkeeperLines());
   [...FORM_A, ...FORM_B, ...RECALL].forEach((q) => q.audio && lines.push(q.audio));
   [30, 50, 20, 100, 40].forEach((n) => lines.push({ r: cap(num(n).r) + " rupaye.", d: num(n).d + " रुपये।" }));
@@ -212,29 +194,29 @@ function practiceShopkeeperLines() {
 
 // Every English explanation that can be shown in the learner's mother tongue (used by the app and /warm.html).
 const UI_STRINGS = [
-  "Namaste! I'm <b>Meera didi</b>. Pehle ek quick check, just to see where you're starting.",
-  "Six questions, nothing graded. Tap “I'm not sure” whenever you don't know. It helps Meera focus on what's new for you.",
+  "Namaste! I'm <b>Meera</b>. First, a quick check so I can see where you're starting.",
+  "Six questions, nothing graded. Tap “I'm not sure” whenever you don't know.",
   "Final check! <b>Aap kar loge.</b> Answer like you're at a real stall.",
   "New shops and new prices. No hints this time.",
-  "You got this right in the quick check. Skip ahead, or use this as a refresher.",
-  "<b>Chalo, market chalte hain!</b> Let's go to the market.",
-  "One sentence works at almost every shop. <b>Pehle suniye</b> (listen first), then look at the parts.",
-  "Word by word (tap any part to hear it)", "If the seller is a woman", "Now you say it", "Say it out loud. You'll get feedback straight away.",
-  "Listen and tap the price", "Quick check", "Right", "Not this one", "Sahi! That works", "Almost. Try it like this",
-  "Ramesh bhaiya sells tomatoes. <b>Bol ke dekho!</b> Talk to him like you would for real. Speak or type.",
-  "You just bought tomatoes in Hindi", "You asked the price, understood it, bargained and accepted. Next, a final check in new situations.",
-  "Listen again", "Tap the speaker on his message. Hint: chaalees.", "₹40 a kilo.", "Show me how",
+  "Your starting level", "Listening", "Reading", "Speaking", "Beginner", "Building", "Confident",
+  "Meera's read on you", "Your path", "short steps, made for your level",
+  "Listen first.", "Tap to hear it, then see the words.", "Tap each part to hear it.",
+  "Put the words in order.", "Now say it out loud.", "Say the whole line. You'll get feedback straight away.",
+  "The seller is a woman. What do you say?", "Use Didi (sister) for a woman, Bhaiya (brother) for a man.",
+  "Tap a number to hear it.", "Most prices are in tens. Learn these six.", "Listen and tap the price", "Listen to the full sentence. What's the price?",
+  "Sahi! That works", "Almost. Try it like this", "Right", "Not this one", "Listen again", "Show me how",
+  "Ramesh bhaiya sells tomatoes. <b>Bol ke dekho!</b> Speak or type.",
+  "You just bought tomatoes in Hindi", "Next, a final check in new situations.",
+  "Tap the speaker on his message. Hint: chaalees.", "₹40 a kilo.",
+  "Correct order", "Not quite. Listen and try again.",
+  "Your level, before and after", "Meera's analysis",
 ];
 function allTranslatable() {
   const out = [...UI_STRINGS];
   [...FORM_A, ...FORM_B, ...RECALL].forEach((q) => out.push(q.prompt));
-  LESSON.forEach((c) => {
-    out.push(c.title, c.body, c.note);
-    (c.breakdown || []).forEach((b) => out.push(b.en));
-    if (c.tip) out.push(c.tip.en);
-    (c.phrases || []).forEach((x) => { out.push(x.when, x.p.en); });
-    if (c.check) { out.push(c.check.prompt); c.check.options.forEach((o) => out.push(o.why)); }
-  });
+  CHUNKS.forEach((c) => out.push(c.en));
+  SENTENCES.forEach((x) => out.push(x.en));
+  REPLIES.forEach((x) => { out.push(x.when, x.q); });
   PRACTICE.steps.forEach((st) => out.push(st.coach));
   Object.values(PHRASES).forEach((p) => out.push(p.en));
   practiceShopkeeperLines().forEach((p) => out.push(p.en));

@@ -1,7 +1,7 @@
 // Anonymous learning events (no names, no audio, no free text beyond the learner's short answer).
 import { getStore } from "@netlify/blobs";
 
-const ALLOWED = new Set(["start", "answer", "pre_done", "lesson_view", "lesson_try", "lesson_check", "drill_done", "practice", "hint", "audio", "mic_start", "toggle_script", "complete", "recall"]);
+const ALLOWED = new Set(["start", "answer", "pre_done", "lesson_view", "lesson_try", "lesson_check", "drill_done", "practice", "hint", "audio", "mic_start", "toggle_script", "complete", "recall", "analysis", "lesson_skip"]);
 
 export default async (req) => {
   if (req.method !== "POST") return new Response("POST only", { status: 405 });
