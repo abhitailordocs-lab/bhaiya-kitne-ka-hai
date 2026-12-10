@@ -11,7 +11,7 @@
 const pct = (x) => x == null ? "-" : Math.round(x * 100) + "%";
 const q = new URLSearchParams(location.search).get("key");
 fetch("/api/stats" + (q ? "?key=" + encodeURIComponent(q) : "")).then(r => r.json()).then(d => {
-  const names = { ask: "Ask the price", hear: "Understand the price", reply: "Reply" };
+  const names = { listen: "Understanding by ear", read: "Picking the right sentence", speak: "Saying it yourself" };
   document.getElementById("out").innerHTML = `
   <div class="kpis">
     <div class="kpi"><span class="small muted">Completed</span><b>${d.sessionsCompleted}/${d.sessionsStarted}</b><span class="small muted">${pct(d.completionRate)} completion</span></div>

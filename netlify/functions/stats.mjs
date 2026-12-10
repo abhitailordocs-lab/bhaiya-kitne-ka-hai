@@ -17,7 +17,7 @@ const r2 = (x) => (x == null ? null : Math.round(x * 100) / 100);
 export default async (req) => {
   const need = process.env.STATS_KEY;
   if (need && new URL(req.url).searchParams.get("key") !== need) return new Response("forbidden", { status: 403 });
-  const store = getStore("events-v3");
+  const store = getStore("events-v4");
   const [starts, completes, answers, practice, recalls, hints] = await Promise.all(
     ["start", "complete", "answer", "practice", "recall", "hint"].map((e) => readAll(store, `ev/${e}/`))
   );
@@ -25,7 +25,7 @@ export default async (req) => {
   const keep = (x) => !exclude.has(x.sid);
   const S = starts.filter(keep), C = completes.filter(keep), A = answers.filter(keep), P = practice.filter(keep), R = recalls.filter(keep);
 
-  const skills = ["ask", "hear", "reply"];
+  const skills = ["listen", "read", "speak"];
   const pre = C.map((c) => c.data.pre), post = C.map((c) => c.data.post);
   const gains = C.map((c) => { const p = c.data.pre.total, q = c.data.post.total; return p >= 1 ? null : (q - p) / (1 - p); }).filter((x) => x != null);
 
