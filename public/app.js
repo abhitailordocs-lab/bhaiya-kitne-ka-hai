@@ -238,7 +238,7 @@
     add(`<div class="hero">
       <div class="stall" aria-hidden="true">${ic("shopping-basket")}</div>
       <h1>Just moved to a Hindi-speaking city?</h1>
-      <p class="lead">In about 5 minutes, you'll be able to ask a shopkeeper the price, bargain, and buy, all in Hindi.</p>
+      <p class="lead">In about 7 minutes, you'll be able to ask a shopkeeper the price, bargain, and buy, all in Hindi.</p>
     </div>`);
     if (back) {
       add(`<div class="card"><b>Welcome back!</b><p class="muted">Take a 1-minute check to see what you still remember.</p></div>`);
@@ -338,7 +338,7 @@
     $app.innerHTML = "";
     const line = sc.total <= 1 ? "You're starting fresh. That's exactly who this is for." : sc.total <= 4 ? "You know a little already. We'll build on it." : "You already know a lot. This will be quick.";
     add(`<div class="intro">
-      <div class="score-big">${sc.total}<span> of ${sc.of}</span></div>
+      ${sc.total ? `<div class="score-big">${sc.total}<span> of ${sc.of}</span></div>` : `<div class="intro-ic" aria-hidden="true">${ic("sprout")}</div>`}
       <h2>${line}</h2>
       <p class="lead">Next, you'll learn 3 sentences. They're all you need at a vegetable stall.</p>
     </div>`);
@@ -367,17 +367,19 @@
 
     if (kind === "meet") {
       add(`<h2>${n === 1 ? "How to ask the price" : n === 2 ? "How to ask for a lower price" : "How to say yes and buy"}</h2>`);
-      add(`<p class="muted">Listen first. The words will appear after.</p>`);
+      const hintLine = add(`<p class="muted">Listen first. The words will appear after.</p>`);
       const reveal = h(`<div class="reveal" hidden></div>`);
-      add(audioCard(s, { onFirstEnd: () => { reveal.hidden = false; reveal.classList.add("in"); enableNext(true); } }));
+      add(audioCard(s, { onFirstEnd: () => { reveal.hidden = false; reveal.classList.add("in"); hintLine.remove(); enableNext(true); } }));
       reveal.appendChild(hindiLine(s, { big: true, play: false }));
       reveal.appendChild(h(`<div class="words">${s.words.map(([w, m]) => `<div class="word"><b>${esc(w)}</b><span>${esc(m)}</span></div>`).join("")}</div>`));
       reveal.appendChild(h(`<p class="when">${ic("lightbulb")}<span>${esc(s.when)}</span></p>`));
+      if (s.careful) reveal.appendChild(h(`<p class="careful">${esc(s.careful)}</p>`));
       add(reveal);
       setBottom({ label: "Continue", disabled: true, onClick: next });
       // If sound can't play on this device, don't trap the learner.
       const skip = add(`<button class="link-btn subtle">Can't play sound? Show the words</button>`);
-      skip.onclick = () => { reveal.hidden = false; enableNext(true); skip.remove(); };
+      reveal.addEventListener("animationstart", () => skip.remove(), { once: true });
+      skip.onclick = () => { reveal.hidden = false; hintLine.remove(); enableNext(true); skip.remove(); };
       return;
     }
 
@@ -449,7 +451,7 @@
     if (S.shopTries >= 2) showHint();
     else { const b = h(`<button class="link-btn">${ic("eye")} Need help? Show me the sentence</button>`); b.onclick = () => { showHint(); S.hints++; save(); log("hint", { shop: S.i }); }; hintSlot.appendChild(b); }
     const box = add(speakBox());
-    setBottom({ label: "Say it", disabled: true, onClick: async () => {
+    setBottom({ label: "Check", disabled: true, onClick: async () => {
       const btn = document.getElementById("nextBtn"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Checking…`;
       const r = await evaluate(turn.move, `Role-play at a tomato stall with Ramesh, a male seller. Task: ${turn.task}`, box.texts());
       log("practice", { step: "shop" + (S.i + 1), correct: r.correct, tries: S.shopTries, how: box.how(), src: r.source });

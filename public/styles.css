@@ -104,6 +104,7 @@ p { margin: 8px 0; }
 .word span { color: #d3d2e6; font-size: 16px; }
 .when { display: flex; gap: 10px; align-items: flex-start; color: #d3d2e6; background: var(--saffron-soft); border-radius: 14px; padding: 12px 14px; }
 .when svg { color: var(--saffron); margin-top: 4px; }
+.careful { font-size: 15px; color: var(--muted); border-left: 3px solid var(--violet); padding: 2px 0 2px 12px; margin: 12px 0; }
 .link-btn { border: 0; background: none; color: var(--violet-ink); font-size: 16px; padding: 10px 0; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
 .link-btn.subtle { color: var(--muted); font-size: 14px; }
 

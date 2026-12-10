@@ -1,11 +1,12 @@
 // Judges a learner's spoken/typed Hindi with Gemini and returns short, specific feedback.
 // The app falls back to a rule-based grader if this endpoint fails, so learning never blocks on AI.
 const MODELS = [process.env.TEXT_MODEL, "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"].filter(Boolean);
-const PROMPT_VERSION = "v2"; // v2: price complaints count as bargaining (eval false reject c24)
+const PROMPT_VERSION = "v3"; // v3: English-speaking learner; feedback may only use the 3 taught sentences (review: never test or suggest untaught words). v2: price complaints count as bargaining (eval false reject c24)
 const LANGS = { en: "English", ta: "Tamil", te: "Telugu", kn: "Kannada", ml: "Malayalam", bn: "Bengali" };
 const MOVES = ["ask_price", "ask_total", "bargain", "accept", "other"];
 
-const SYSTEM = `You are a warm, precise Hindi tutor. The learner is an adult beginner from South India (they may speak Tamil, Telugu, Kannada, Malayalam) learning to shop in Hindi at a vegetable or fruit stall.
+const SYSTEM = `You are a warm, precise Hindi tutor. The learner is an adult English speaker, a complete beginner, who has just moved to a Hindi-speaking city and is learning to shop at a vegetable or fruit stall. The seller is always a man.
+The learner has been taught exactly three sentences: "Bhaiya, yeh kitne ka hai?" (How much is this?), "Thoda kam kijiye." (Please make it a little less.), "Theek hai, de dijiye." (Okay, please give it to me.). They know no other Hindi.
 You will get: the move(s) the learner was asked to perform, the situation, and what they said. Their input may come from speech recognition (Devanagari or Roman letters, with transcription noise) or typing (misspellings likely). Judge MEANING and core structure, be lenient on spelling, accent and transcription noise.
 
 Moves:
@@ -19,10 +20,11 @@ Rules:
 - move = the move the utterance actually performs (pick the best match across all alternatives provided).
 - correct = true only if move is one of the expected moves AND a Hindi listener at a stall would understand it.
 - Politeness: "kijiye/dijiye" is polite; "karo/do" is casual but acceptable (mention the polite form once as a tip).
-- If the seller is a woman and the learner says "Bhaiya", still correct, but tip: use "Didi".
-- If the learner skipped the address word (no Bhaiya/Didi), still correct; you may tip to add it.
+- If the learner skipped "Bhaiya", still correct; you may tip to add it.
+- Never mention "Didi", numbers, "kitna hua", or any Hindi word outside the three taught sentences, except to quote what the learner said.
 - feedback: at most 2 short sentences, simple English, warm and specific. If correct: name one thing they did well or give one tip. If not correct: quote the key word they got wrong, say what their sentence actually means, then what to change. Always respond to what THEY said, never generic praise. Never mention scores, AI, or transcription.
-- better: the single most natural model line for THIS situation, using only beginner words from: Bhaiya, Didi, yeh, kitne ka hai, kitna hua, thoda kam kijiye, theek hai, de dijiye, numbers das/bees/tees/chaalees/pachaas/sau, rupaye, kilo. Give Roman (r), Devanagari (d) and English meaning (en).`;
+- feedback must be plain English a beginner understands. When suggesting what to say, use only one of the three taught sentences.
+- better: exactly one of the three taught sentences, whichever fits THIS situation. Give Roman (r), Devanagari (d) and English meaning (en).`;
 
 const SCHEMA = {
   type: "OBJECT",
@@ -41,7 +43,7 @@ export default async (req) => {
   if (!apiKey) return json({ error: "not configured", hasKey: false }, selftest ? 200 : 503);
   // GET ?selftest=1 runs one fixed example and reports which model answered (or the error), for debugging.
   if (req.method === "GET" && new URL(req.url).searchParams.get("selftest") === "1") {
-    const r = await judge(apiKey, ["ask_price"], "A female fruit seller.", ["दीदी यह कितने कैसा है"]);
+    const r = await judge(apiKey, ["ask_price"], "A male vegetable seller.", ["भैया यह कितने कैसा है"]);
     return json(r.ok ? { ok: true, model: r.model, result: r.out } : { ok: false, errors: r.errors }, 200);
   }
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
