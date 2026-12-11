@@ -121,13 +121,13 @@
  },
  {
   "id": "c13",
-  "text": "दीदी यह कितने कैसा है",
+  "text": "भैया यह कितने कैसा है",
   "expected": [
    "ask_price"
   ],
-  "situation": "A FEMALE fruit seller, the learner is pointing at bananas. Ideal: 'Didi, yeh kitne ka hai?'. Using Bhaiya for a woman is a minor slip: still counts.",
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
   "label": false,
-  "why": "'kaisa' = how (Abhi's real test)"
+  "why": "'kaisa' = how (Abhi's real test, now with Bhaiya)"
  },
  {
   "id": "c14",
@@ -181,23 +181,23 @@
  },
  {
   "id": "c19",
-  "text": "Bhaiya, yeh kitne ka hai?",
+  "text": "ye kitne ke hain",
   "expected": [
    "ask_price"
   ],
-  "situation": "A FEMALE fruit seller, the learner is pointing at bananas. Ideal: 'Didi, yeh kitne ka hai?'. Using Bhaiya for a woman is a minor slip: still counts.",
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
   "label": true,
-  "why": "'Bhaiya' to a woman: minor slip"
+  "why": "plural form, no 'Bhaiya': still asks the price"
  },
  {
   "id": "c20",
-  "text": "didi ye kitne ka hai",
+  "text": "bhaiya yeh kaisa hai",
   "expected": [
    "ask_price"
   ],
-  "situation": "A FEMALE fruit seller, the learner is pointing at bananas. Ideal: 'Didi, yeh kitne ka hai?'. Using Bhaiya for a woman is a minor slip: still counts.",
-  "label": true,
-  "why": "correct Didi"
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
+  "label": false,
+  "why": "'kaisa' = how is it, not the price"
  },
  {
   "id": "c21",
@@ -291,43 +291,43 @@
  },
  {
   "id": "c30",
-  "text": "kitna hua",
+  "text": "theek hai de do",
   "expected": [
-   "ask_total"
+   "accept"
   ],
-  "situation": "The learner has bought several things and wants the total bill.",
+  "situation": "Practice at a male tomato seller. He lowered the price to ₹30, which is fair.",
   "label": true,
-  "why": "model total"
+  "why": "casual 'de do' still accepts"
  },
  {
   "id": "c31",
-  "text": "kul kitna hua bhaiya",
+  "text": "haan theek hai bhaiya",
   "expected": [
-   "ask_total"
+   "accept"
   ],
-  "situation": "The learner has bought several things and wants the total bill.",
+  "situation": "Practice at a male tomato seller. He lowered the price to ₹30, which is fair.",
   "label": true,
-  "why": "'kul' = total"
+  "why": "'haan' + theek hai = yes"
  },
  {
   "id": "c32",
-  "text": "kitne hue",
+  "text": "thoda aur dijiye",
   "expected": [
-   "ask_total"
+   "bargain"
   ],
-  "situation": "The learner has bought several things and wants the total bill.",
-  "label": true,
-  "why": "plural variant"
+  "situation": "Practice at a male tomato seller. He quoted ₹40/kilo, which is a bit high.",
+  "label": false,
+  "why": "asks for MORE quantity, not a lower price"
  },
  {
   "id": "c33",
-  "text": "yeh kitne ka hai",
+  "text": "theek hai",
   "expected": [
-   "ask_total"
+   "bargain"
   ],
-  "situation": "The learner has bought several things and wants the total bill.",
+  "situation": "Practice at a male tomato seller. He quoted ₹40/kilo, which is a bit high.",
   "label": false,
-  "why": "item price, not the total"
+  "why": "accepts instead of bargaining"
  },
  {
   "id": "h01",
@@ -364,11 +364,11 @@
  },
  {
   "id": "h04",
-  "text": "didi aap kaisi ho",
+  "text": "bhaiya aap kaise ho",
   "expected": [
    "ask_price"
   ],
-  "situation": "A FEMALE fruit seller, the learner is pointing at bananas. Ideal: 'Didi, yeh kitne ka hai?'. Using Bhaiya for a woman is a minor slip: still counts.",
+  "situation": "A male vegetable seller, the learner is pointing at tomatoes.",
   "label": false,
   "why": "held out: 'how are you', not a price",
   "heldOut": true
@@ -397,13 +397,13 @@
  },
  {
   "id": "h07",
-  "text": "kitne ka hua total",
+  "text": "kam karo na bhaiya",
   "expected": [
-   "ask_total"
+   "bargain"
   ],
-  "situation": "The learner has bought several things and wants the total bill.",
+  "situation": "Practice at a male tomato seller. He quoted ₹40/kilo, which is a bit high.",
   "label": true,
-  "why": "held out: Hinglish total",
+  "why": "held out: casual bargain with 'na'",
   "heldOut": true
  }
 ]

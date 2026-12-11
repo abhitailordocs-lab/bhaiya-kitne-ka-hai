@@ -6,6 +6,7 @@
    - Plain copy, written the way a friend would say it. */
 (() => {
   "use strict";
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
   // ---------------- state ----------------
   const KEY = "bhaiya-v3";
@@ -206,7 +207,29 @@
   const MOVE_SENTENCE = { ask_price: S1, bargain: S2, accept: S3 };
 
   // Feedback always ends with the taught sentence, never a new one.
+  // A small reward for a right answer: a soft two-note chime and a tiny buzz on phones.
+  let actx = null;
+  function cheer() {
+    try { navigator.vibrate && navigator.vibrate(25); } catch {}
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      [660, 880].forEach((f, k) => {
+        const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + k * 0.11;
+        o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+        o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.3);
+      });
+    } catch {}
+  }
+  // Points at the अ button once, the first time the learner sees a Hindi sentence written down.
+  function scriptTip() {
+    if (localStorage.getItem("bhaiya-tip")) return;
+    localStorage.setItem("bhaiya-tip", "1");
+    $toggle.classList.add("nudge");
+    toast("Tip: tap अ at the top to also see it in Hindi script");
+    setTimeout(() => $toggle.classList.remove("nudge"), 3500);
+  }
   function feedbackCard(good, text, model) {
+    if (good) cheer();
     const el = h(`<div class="feedback ${good ? "good" : "try"}" role="status">
       <div class="fb-head">${ic(good ? "check" : "rotate-ccw")}<b>${good ? "That's right!" : "Not quite"}</b></div>
       ${text ? `<p>${esc(text)}</p>` : ""}
@@ -231,7 +254,8 @@
     $app.innerHTML = ""; setBottom(null);
     const qs = new URLSearchParams(location.search);
     if (qs.get("check") === "1") { history.replaceState(null, "", location.pathname); S.step = "recall"; S.i = 0; S.recall = {}; }
-    const screens = { welcome, confPre, preIntro, pre: () => testItem("pre"), start, learn, shopIntro, shop, shopDone, postIntro, post: () => testItem("post"), confPost, results, recall: () => testItem("recall"), recallDone };
+    if (!render.done) { render.done = true; if (S.startedAt && !S.completedAt && !["welcome", "resume"].includes(S.step)) { S.resumeTo = { step: S.step, i: S.i }; S.step = "resume"; } }
+    const screens = { welcome, resume, mix, confPre, preIntro, pre: () => testItem("pre"), start, learn, shopIntro, shop, shopDone, postIntro, post: () => testItem("post"), confPost, results, recall: () => testItem("recall"), recallDone };
     (screens[S.step] || welcome)();
   }
 
@@ -244,11 +268,15 @@
       <h1>New to a Hindi-speaking city?</h1>
       <p class="lead">Let's get you buying vegetables in Hindi. It takes about 7 minutes.</p>
     </div>`);
+    if (!back) {
+      add(`<div class="preview-label">By the end, you'll be saying this. Tap to hear it.</div>`);
+      add(hindiLine(S1));
+    }
     if (back) {
       add(`<div class="card"><b>Welcome back!</b><p class="muted">Want to see if your Hindi stuck? It's just 3 quick questions.</p></div>`);
       setBottom({ label: "Let's check", onClick: () => { S.recall = {}; go("recall"); } }, { label: "Start over", onClick: begin });
     } else setBottom({ label: "Let's start", onClick: begin });
-    function begin() { S = { ...fresh(), sid: S.sid, startedAt: Date.now() }; log("start", { order: S.order, lang: "English", ua: navigator.userAgent.slice(0, 80) }); go("confPre"); }
+    function begin() { S = { ...fresh(), sid: S.sid, startedAt: Date.now() }; log("start", { order: S.order, lang: "English", ua: navigator.userAgent.slice(0, 80) }); go("preIntro"); }
     prefetch([PRE()[0].audio]);
   }
 
@@ -259,7 +287,20 @@
     add(options(labels, (txt) => { S[field] = labels.indexOf(txt) + 1; enableNext(true); }));
     setBottom({ label: "Continue", disabled: !S[field], onClick: next });
   }
-  function confPre() { setProgress(-1); confidence("confPre", () => go("preIntro")); }
+  function confPre() { setProgress(-1); $stage.innerHTML = `<span>Quick check</span><span></span>`; confidence("confPre", () => go("pre")); }
+
+  // Coming back half-way through: say where they were, let them pick up or restart.
+  const STEP_NAMES = { preIntro: "the quick check", confPre: "the quick check", pre: "the quick check", start: "the quick check", learn: "learning the sentences", mix: "practising", shopIntro: "the stall", shop: "the stall", shopDone: "the stall", postIntro: "the final check", post: "the final check", confPost: "the final check" };
+  function resume() {
+    setProgress(-1);
+    const to = S.resumeTo || { step: "welcome", i: 0 };
+    add(`<div class="intro">
+      <div class="intro-ic" aria-hidden="true">${ic("hand")}</div>
+      <h2>Welcome back!</h2>
+      <p class="lead">You were in the middle of ${STEP_NAMES[to.step] || "the lesson"}. Want to carry on from there?</p>
+    </div>`);
+    setBottom({ label: "Carry on", onClick: () => go(to.step, to.i) }, { label: "Start over", onClick: () => { S = { ...fresh(), sid: S.sid }; go("welcome"); } });
+  }
 
   // ---------------- 2. Quick check intro: say it's a check, and that it's not graded ----------------
   function preIntro() {
@@ -270,7 +311,7 @@
       <p class="lead">Just 6 quick questions, so we know where to begin. Getting them wrong is totally fine.</p>
       <p class="muted">Don't know one? Just tap “I'm not sure”.</p>
     </div>`);
-    setBottom({ label: "Start", onClick: () => go("pre") });
+    setBottom({ label: "Start", onClick: () => go("confPre") });
   }
 
   // ---------------- tests (quick check, final check, recall): no right/wrong shown ----------------
@@ -364,7 +405,7 @@
   const LEARN_STEPS = ["meet", "build", "say"];
   function learn() {
     const s = SENTENCES[Math.floor(S.i / 3)];
-    if (!s) return go("shopIntro");
+    if (!s) return go("mix");
     const kind = LEARN_STEPS[S.i % 3];
     if (kind === "build" && S.preScore && S.preScore.total >= 5) return go("learn", S.i + 1); // already knows it: skip straight to saying it
     const n = SENTENCES.indexOf(s) + 1;
@@ -377,7 +418,8 @@
       add(`<h2>${n === 1 ? "How to ask the price" : n === 2 ? "How to ask for a discount" : "How to say yes and buy"}</h2>`);
       const hintLine = add(`<p class="muted">Tap and listen first. You'll see the words after.</p>`);
       const reveal = h(`<div class="reveal" hidden></div>`);
-      add(audioCard(s, { onFirstEnd: () => { reveal.hidden = false; reveal.classList.add("in"); hintLine.remove(); enableNext(true); } }));
+      const showWords = () => { reveal.hidden = false; reveal.classList.add("in"); hintLine.remove(); enableNext(true); scriptTip(); };
+      add(audioCard(s, { onFirstEnd: showWords }));
       reveal.appendChild(hindiLine(s, { big: true, play: false }));
       reveal.appendChild(h(`<div class="words">${s.words.map(([w, m]) => `<div class="word"><b>${esc(w)}</b><span>${esc(m)}</span></div>`).join("")}</div>`));
       reveal.appendChild(h(`<p class="when">${ic("lightbulb")}<span>${esc(s.when)}</span></p>`));
@@ -386,7 +428,7 @@
       // If sound can't play on this device, don't trap the learner.
       const skip = add(`<button class="link-btn subtle">No sound? Show me the words</button>`);
       reveal.addEventListener("animationstart", () => skip.remove(), { once: true });
-      skip.onclick = () => { reveal.hidden = false; hintLine.remove(); enableNext(true); skip.remove(); };
+      skip.onclick = () => { showWords(); skip.remove(); };
       return;
     }
 
@@ -433,6 +475,27 @@
       if (r.correct) setBottom({ label: "Continue", onClick: next });
       else setBottom({ label: "Try again", onClick: () => go("learn", S.i) }, { label: "Skip", onClick: next });
     } });
+  }
+
+  // ---------------- 4b. Mix it up: practise hearing and choosing, all three sentences mixed, with feedback ----------------
+  function mix() {
+    const q = MIX[S.i];
+    if (!q) return go("shopIntro");
+    setProgress(1, 9, 9);
+    $stage.innerHTML = `<span>Mix it up</span><span>${S.i + 1} of ${MIX.length}</span>`;
+    if (S.i === 0) add(`<p class="kicker">All 3 sentences, mixed up. Can you tell them apart?</p>`);
+    let picked = null;
+    if (q.type === "listen") { add(`<h2>Listen to this</h2>`); add(audioCard(q.audio)); add(`<p class="q">${esc(q.prompt)}</p>`); }
+    else add(`<h2>${esc(q.prompt)}</h2>`);
+    const opts = add(options(shuffle(q.options), (t) => { picked = t; enableNext(true); }));
+    setBottom({ label: "Check", disabled: true, onClick: () => {
+      const ok = picked === q.answer;
+      log("lesson_check", { mix: q.id, ok });
+      [...opts.children].forEach((c) => { c.disabled = true; if (c.textContent.trim() === q.answer) c.classList.add("right"); else if (c.getAttribute("aria-checked") === "true") c.classList.add("wrong"); });
+      add(feedbackCard(ok, q.why, q.audio || null));
+      setBottom({ label: "Continue", onClick: () => go("mix", S.i + 1) });
+    } });
+    if (MIX[S.i + 1] && MIX[S.i + 1].audio) prefetch([MIX[S.i + 1].audio]);
   }
 
   // ---------------- 5. At the stall: a short role-play using only the 3 sentences ----------------

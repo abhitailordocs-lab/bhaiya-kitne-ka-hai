@@ -62,6 +62,17 @@ const FORM_B = [
   { id: "B_speak_less", skill: "speak", type: "speak", move: "bargain", prompt: "He says onions are ₹60 a kilo. That's too much! Ask him to make it a little cheaper.", situation: "A male vegetable seller quoted 60 rupees a kilo for onions; the learner should ask for a lower price." },
 ];
 
+// "Mix it up": practice for the listening and choosing skills the final check tests, with feedback,
+// all three sentences mixed so the learner has to tell them apart. Different combinations from the tests.
+const MIX = [
+  { id: "M_listen_meaning", type: "listen", audio: S1, prompt: "What does this mean?", options: MEANINGS, answer: S1.en,
+    why: "“Kitne ka hai?” is the part that asks “how much”." },
+  { id: "M_choose_less", type: "choose", prompt: "He says tomatoes are ₹50 a kilo. You think that's too much. What would you say?", options: [S2.r, S3.r, S1.r], answer: S2.r,
+    why: "“Thoda kam kijiye” asks him to bring the price down." },
+  { id: "M_listen_when", type: "listen", audio: S3, prompt: "When would you say this?", options: WHENS, answer: WHENS[2],
+    why: "“Theek hai, de dijiye” means “okay, please give it to me”. You say it when you're ready to buy." },
+];
+
 // A 1-minute check the next day, to see if it stuck.
 const RECALL = [
   { id: "R_listen", skill: "listen", type: "listen", audio: S2, prompt: "What does this mean?", options: MEANINGS, answer: S2.en },
@@ -101,6 +112,10 @@ function auditCoverage() {
     if (q.audio && !taught.has(q.audio.r)) problems.push(q.id + ": untaught audio");
     if (q.type === "choose") q.options.forEach((o) => { if (!taught.has(o) && !distractors.has(o)) problems.push(q.id + ": untaught option " + o); });
     if (q.type === "choose" && !taught.has(q.answer)) problems.push(q.id + ": answer not taught");
+  });
+  MIX.forEach((q) => {
+    if (q.audio && !taught.has(q.audio.r)) problems.push(q.id + ": untaught audio");
+    if (q.type === "choose") q.options.forEach((o) => { if (!taught.has(o)) problems.push(q.id + ": untaught option " + o); });
   });
   SHOP.turns.forEach((t) => { if (!taught.has(t.hint.r)) problems.push("shop: untaught expected line"); });
   return problems;
