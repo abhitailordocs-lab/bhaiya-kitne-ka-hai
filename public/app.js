@@ -56,7 +56,9 @@
   function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 2200); }
   const ic = (n) => `<i data-lucide="${n}"></i>`;
   let iconQueued = false;
-  new MutationObserver(() => { if (iconQueued) return; iconQueued = true; requestAnimationFrame(() => { iconQueued = false; if (window.lucide) lucide.createIcons(); }); }).observe(document.body, { childList: true, subtree: true });
+  // Only draw icons that haven't been drawn yet. (Redrawing existing ones replaced the speaker icon in a loop,
+  // so a tap on the icon itself hit an element that had just been removed and nothing played.)
+  new MutationObserver(() => { if (iconQueued || !document.querySelector("i[data-lucide]")) return; iconQueued = true; requestAnimationFrame(() => { iconQueued = false; if (window.lucide) lucide.createIcons(); }); }).observe(document.body, { childList: true, subtree: true });
 
   // The one button at the bottom. Optional ghost button on its left (e.g. "Skip").
   function setBottom(main, ghost) {
@@ -126,9 +128,11 @@
   function hindiLine(line, { meaning = true, play = true, big = false } = {}) {
     const el = h(`<div class="hline ${big ? "big" : ""}">
       <div class="hl-text"><div class="hl-r">${esc(line.r)}</div><div class="hl-d" lang="hi">${esc(line.d)}</div>${meaning ? `<div class="hl-en">${esc(line.en)}</div>` : ""}</div>
-      ${play ? `<button class="mini-play" aria-label="Play">${ic("volume-2")}</button>` : ""}
+      ${play ? `<span class="mini-play" aria-hidden="true">${ic("volume-2")}</span>` : ""}
     </div>`);
-    const b = el.querySelector(".mini-play"); if (b) b.onclick = () => speak(line);
+    // The whole card plays, not just the small speaker icon.
+    if (play) { el.classList.add("tappable"); el.setAttribute("role", "button"); el.setAttribute("tabindex", "0"); el.setAttribute("aria-label", "Play: " + line.r);
+      el.onclick = () => speak(line); el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); speak(line); } }; }
     return el;
   }
 
@@ -473,9 +477,10 @@
     const el = h(`<div class="seller">
       <div class="seller-av" aria-hidden="true">${ic("user-round")}</div>
       <div class="seller-say"><div class="seller-name">Ramesh bhaiya</div><div class="seller-r">${esc(reply.r)}</div><div class="hl-d" lang="hi">${esc(reply.d)}</div><div class="seller-en">He means: <b>${esc(reply.en)}</b></div></div>
-      <button class="mini-play" aria-label="Play">${ic("volume-2")}</button>
+      <span class="mini-play" aria-hidden="true">${ic("volume-2")}</span>
     </div>`);
-    el.querySelector(".mini-play").onclick = () => speak(reply);
+    el.classList.add("tappable"); el.setAttribute("role", "button"); el.setAttribute("tabindex", "0"); el.setAttribute("aria-label", "Play what Ramesh bhaiya said");
+    el.onclick = () => speak(reply);
     if (autoplay) speak(reply);
     return el;
   }
