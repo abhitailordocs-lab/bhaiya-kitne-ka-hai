@@ -12,7 +12,7 @@ const S1 = {
   when: "Say this when you want to know the price. Point at the thing as you say it.",
   sayPrompt: "You want to know how much something costs. What do you say?",
   words: [["Bhaiya", "brother. It's how you politely call any male shopkeeper"], ["yeh", "this"], ["kitne ka hai?", "how much is it?"]],
-  careful: "Watch out: “yeh kaisa hai?” means “how is this?” and “yeh kya hai?” means “what is this?”. Neither one asks the price.",
+  careful: "Watch out for “kaisa” (how) and “kya” (what). They don't ask the price.",
   tiles: ["Bhaiya,", "yeh", "kitne", "ka", "hai?"], decoys: ["kaisa", "kya"],
 };
 const S2 = {

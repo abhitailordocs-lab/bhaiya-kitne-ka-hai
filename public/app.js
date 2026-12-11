@@ -351,7 +351,10 @@
     prefetch(SENTENCES);
   }
   function detailsBlock(title, by, before) {
-    const rows = Object.keys(by).map((k) => `<div class="skill-row"><span>${SKILL_NAMES[k]}</span><b>${before ? `${before[k][0]} → ` : ""}${by[k][0]} of ${by[k][1]}</b></div>`).join("");
+    const head = before ? `<div class="skill-row head"><span></span><span>At the start</span><span>Now</span></div>` : "";
+    const rows = head + Object.keys(by).map((k) => before
+      ? `<div class="skill-row"><span>${SKILL_NAMES[k]}</span><span>${before[k][0]} of ${before[k][1]}</span><b>${by[k][0]} of ${by[k][1]}</b></div>`
+      : `<div class="skill-row"><span>${SKILL_NAMES[k]}</span><b>${by[k][0]} of ${by[k][1]} right</b></div>`).join("");
     return h(`<details class="more"><summary>${esc(title)} ${ic("chevron-down")}</summary><div class="more-body">${rows}</div></details>`);
   }
 
@@ -363,6 +366,7 @@
     const s = SENTENCES[Math.floor(S.i / 3)];
     if (!s) return go("shopIntro");
     const kind = LEARN_STEPS[S.i % 3];
+    if (kind === "build" && S.preScore && S.preScore.total >= 5) return go("learn", S.i + 1); // already knows it: skip straight to saying it
     const n = SENTENCES.indexOf(s) + 1;
     setProgress(1, S.i, 9);
     $stage.innerHTML = `<span>Learn</span><span>Sentence ${n} of 3</span>`;
@@ -370,14 +374,13 @@
     const next = () => go("learn", S.i + 1);
 
     if (kind === "meet") {
-      add(`<h2>${n === 1 ? "How to ask the price" : n === 2 ? "How to ask for a discount" : "How to say “I'll take it”"}</h2>`);
+      add(`<h2>${n === 1 ? "How to ask the price" : n === 2 ? "How to ask for a discount" : "How to say yes and buy"}</h2>`);
       const hintLine = add(`<p class="muted">Tap and listen first. You'll see the words after.</p>`);
       const reveal = h(`<div class="reveal" hidden></div>`);
       add(audioCard(s, { onFirstEnd: () => { reveal.hidden = false; reveal.classList.add("in"); hintLine.remove(); enableNext(true); } }));
       reveal.appendChild(hindiLine(s, { big: true, play: false }));
       reveal.appendChild(h(`<div class="words">${s.words.map(([w, m]) => `<div class="word"><b>${esc(w)}</b><span>${esc(m)}</span></div>`).join("")}</div>`));
       reveal.appendChild(h(`<p class="when">${ic("lightbulb")}<span>${esc(s.when)}</span></p>`));
-      if (s.careful) reveal.appendChild(h(`<p class="careful">${esc(s.careful)}</p>`));
       add(reveal);
       setBottom({ label: "Continue", disabled: true, onClick: next });
       // If sound can't play on this device, don't trap the learner.
@@ -390,6 +393,7 @@
     if (kind === "build") {
       add(`<h2>Now build the sentence</h2>`);
       add(`<p class="muted">It means: “${esc(s.en)}”</p>`);
+      if (s.careful) add(`<p class="careful">${esc(s.careful)}</p>`);
       const line = add(`<div class="build-line" aria-live="polite"><span class="ph">Tap the words in the right order</span></div>`);
       const bank = add(`<div class="bank"></div>`);
       let built = [];
@@ -405,7 +409,7 @@
         const ok = built.join(" ") === s.tiles.join(" ");
         log("lesson_check", { s: s.key, kind, ok });
         [...bank.children].forEach((t) => (t.disabled = true)); line.querySelectorAll("button").forEach((t) => (t.disabled = true));
-        add(feedbackCard(ok, ok ? "" : (s.careful && built.some((w) => s.decoys.includes(w)) ? s.careful : "Close! The words just go in a different order."), ok ? null : s));
+        add(feedbackCard(ok, ok ? "" : (s.careful && built.some((w) => s.decoys.includes(w)) ? "Remember, “kaisa” and “kya” don't ask the price." : "Close! The words just go in a different order."), ok ? null : s));
         if (ok) speak(s);
         setBottom({ label: "Continue", onClick: next });
       } });
@@ -433,7 +437,7 @@
 
   // ---------------- 5. At the stall: a short role-play using only the 3 sentences ----------------
   function shopIntro() {
-    setProgress(2, 0, 3);
+    setProgress(2, 0, 3); $stage.innerHTML = `<span>At the stall</span><span></span>`;
     add(`<div class="intro">
       <div class="intro-ic saffron" aria-hidden="true">${ic("store")}</div>
       <h2>Time to try it for real</h2>
@@ -499,7 +503,7 @@
 
   // ---------------- 6. Final check ----------------
   function postIntro() {
-    setProgress(3, 0, 6);
+    setProgress(3, 0, 6); $stage.innerHTML = `<span>Final check</span><span></span>`;
     add(`<div class="intro">
       <div class="intro-ic" aria-hidden="true">${ic("flag")}</div>
       <h2>One last check</h2>
@@ -525,11 +529,12 @@
       <div class="cmp-row"><span class="cmp-label">At the start</span><div class="cmp-bar before"><i style="width:${(pre.total / pre.of) * 100}%"></i></div><b>${pre.total} of ${pre.of}</b></div>
       <div class="cmp-row"><span class="cmp-label">Now</span><div class="cmp-bar now"><i style="width:${(post.total / post.of) * 100}%"></i></div><b>${post.total} of ${post.of}</b></div>
     </div>`);
-    add(detailsBlock("See what improved", post.by, pre.by));
+    add(detailsBlock("See each skill", post.by, pre.by));
     const kit = add(`<div class="card kit"><div class="kit-title">Your 3 sentences</div></div>`);
     SENTENCES.forEach((s) => kit.appendChild(hindiLine(s)));
     add(`<p class="muted center">Come back tomorrow for a quick 1-minute check, to see if it stuck.</p>`);
-    setBottom({ label: "Go to the stall again", onClick: () => { S.shopTries = 0; go("shop", 0); } });
+    if (post.total < 4) setBottom({ label: "Go over the 3 sentences again", onClick: () => go("learn", 0) });
+    else setBottom({ label: "Go to the stall again", onClick: () => { S.shopTries = 0; go("shop", 0); } });
   }
 
   function recallDone() {

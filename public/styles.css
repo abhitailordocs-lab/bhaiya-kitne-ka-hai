@@ -186,6 +186,9 @@ details.more[open] summary svg { transform: rotate(180deg); }
 .more-body { padding: 0 16px 10px; }
 .skill-row { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); }
 .skill-row span { color: #d3d2e6; }
+.skill-row:has(span + span) { display: grid; grid-template-columns: 1fr 90px 60px; text-align: right; }
+.skill-row:has(span + span) > :first-child { text-align: left; }
+.skill-row.head span { color: var(--muted); font-size: 13px; }
 .kit-title { font-family: var(--display); font-weight: 700; font-size: 19px; margin-bottom: 4px; }
 .kit .hline { background: var(--raised); }
 
