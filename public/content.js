@@ -9,24 +9,27 @@ const S1 = {
   key: "ask", move: "ask_price",
   r: "Bhaiya, yeh kitne ka hai?", d: "भैया, यह कितने का है?",
   en: "How much is this, brother?",
-  when: "When you want to know the price. Point at the item as you say it.",
-  words: [["Bhaiya", "brother (the polite way to call any male shopkeeper)"], ["yeh", "this"], ["kitne ka hai?", "how much is it?"]],
-  careful: "Careful: “yeh kaisa hai?” means “how is this?” and “yeh kya hai?” means “what is this?”. Only “kitne ka hai?” asks the price.",
+  when: "Say this when you want to know the price. Point at the thing as you say it.",
+  sayPrompt: "You want to know how much something costs. What do you say?",
+  words: [["Bhaiya", "brother. It's how you politely call any male shopkeeper"], ["yeh", "this"], ["kitne ka hai?", "how much is it?"]],
+  careful: "Watch out: “yeh kaisa hai?” means “how is this?” and “yeh kya hai?” means “what is this?”. Neither one asks the price.",
   tiles: ["Bhaiya,", "yeh", "kitne", "ka", "hai?"], decoys: ["kaisa", "kya"],
 };
 const S2 = {
   key: "less", move: "bargain",
   r: "Thoda kam kijiye.", d: "थोड़ा कम कीजिए।",
-  en: "Please make it a little less.",
-  when: "When the price feels too high. Shopkeepers expect it, so it isn't rude.",
-  words: [["Thoda", "a little"], ["kam", "less"], ["kijiye", "please do (polite)"]],
+  en: "Please make it a little cheaper.",
+  when: "Say this when the price feels too high. Don't worry, it isn't rude. Shopkeepers expect it.",
+  sayPrompt: "The price feels too high. What do you say?",
+  words: [["Thoda", "a little"], ["kam", "less"], ["kijiye", "please (the polite way)"]],
   tiles: ["Thoda", "kam", "kijiye."], decoys: ["zyada", "hai"],
 };
 const S3 = {
   key: "ok", move: "accept",
   r: "Theek hai, de dijiye.", d: "ठीक है, दे दीजिए।",
   en: "Okay, please give it to me.",
-  when: "When you're happy with the price and want to buy.",
+  when: "Say this when you're happy with the price and want to buy.",
+  sayPrompt: "The price is good and you want to buy. What do you say?",
   words: [["Theek hai", "okay"], ["de dijiye", "please give it to me"]],
   tiles: ["Theek", "hai,", "de", "dijiye."], decoys: ["kam", "kitne"],
 };
@@ -45,25 +48,25 @@ const WHENS = ["You want to know the price", "The price feels too high", "You're
 const FORM_A = [
   { id: "A_listen_meaning", skill: "listen", type: "listen", audio: S2, prompt: "What does this mean?", options: MEANINGS, answer: S2.en },
   { id: "A_listen_when", skill: "listen", type: "listen", audio: S1, prompt: "When would you say this?", options: WHENS, answer: WHENS[0] },
-  { id: "A_read_ok", skill: "read", type: "choose", prompt: "₹30 a kilo sounds fair. You want to buy. What do you say?", options: [S3.r, S2.r, "Bhaiya, yeh kaisa hai?"], answer: S3.r },
-  { id: "A_read_ask", skill: "read", type: "choose", prompt: "You see fresh onions. You want to know the price. What do you say?", options: [S1.r, "Bhaiya, yeh kaisa hai?", "Bhaiya, yeh kya hai?"], answer: S1.r },
-  { id: "A_speak_ask", skill: "speak", type: "speak", move: "ask_price", prompt: "You're pointing at a pile of potatoes. Ask the shopkeeper the price.", situation: "A male vegetable seller; the learner is pointing at potatoes and should ask the price." },
-  { id: "A_speak_less", skill: "speak", type: "speak", move: "bargain", prompt: "He says apples are ₹120 a kilo. That's too much. Ask him to make it a little less.", situation: "A male fruit seller quoted 120 rupees a kilo for apples; the learner should ask for a lower price." },
+  { id: "A_read_ok", skill: "read", type: "choose", prompt: "₹30 a kilo sounds fair, and you want to buy. What would you say?", options: [S3.r, S2.r, "Bhaiya, yeh kaisa hai?"], answer: S3.r },
+  { id: "A_read_ask", skill: "read", type: "choose", prompt: "You spot some fresh onions and want to know the price. What would you say?", options: [S1.r, "Bhaiya, yeh kaisa hai?", "Bhaiya, yeh kya hai?"], answer: S1.r },
+  { id: "A_speak_ask", skill: "speak", type: "speak", move: "ask_price", prompt: "You're pointing at some potatoes. How would you ask the price?", situation: "A male vegetable seller; the learner is pointing at potatoes and should ask the price." },
+  { id: "A_speak_less", skill: "speak", type: "speak", move: "bargain", prompt: "He says apples are ₹120 a kilo. That's too much! Ask him to make it a little cheaper.", situation: "A male fruit seller quoted 120 rupees a kilo for apples; the learner should ask for a lower price." },
 ];
 const FORM_B = [
   { id: "B_listen_meaning", skill: "listen", type: "listen", audio: S3, prompt: "What does this mean?", options: MEANINGS, answer: S3.en },
   { id: "B_listen_when", skill: "listen", type: "listen", audio: S2, prompt: "When would you say this?", options: WHENS, answer: WHENS[1] },
-  { id: "B_read_less", skill: "read", type: "choose", prompt: "Bananas are ₹80 a dozen. That feels too high. What do you say?", options: [S2.r, S3.r, "Bhaiya, yeh kya hai?"], answer: S2.r },
-  { id: "B_read_ask", skill: "read", type: "choose", prompt: "You see ripe mangoes. You want to know the price. What do you say?", options: [S1.r, "Bhaiya, yeh kya hai?", "Bhaiya, yeh kaisa hai?"], answer: S1.r },
-  { id: "B_speak_ask", skill: "speak", type: "speak", move: "ask_price", prompt: "You're pointing at some tomatoes. Ask the shopkeeper the price.", situation: "A male vegetable seller; the learner is pointing at tomatoes and should ask the price." },
-  { id: "B_speak_less", skill: "speak", type: "speak", move: "bargain", prompt: "He says onions are ₹60 a kilo. That's too much. Ask him to make it a little less.", situation: "A male vegetable seller quoted 60 rupees a kilo for onions; the learner should ask for a lower price." },
+  { id: "B_read_less", skill: "read", type: "choose", prompt: "Bananas are ₹80 a dozen. That feels like too much. What would you say?", options: [S2.r, S3.r, "Bhaiya, yeh kya hai?"], answer: S2.r },
+  { id: "B_read_ask", skill: "read", type: "choose", prompt: "You spot some ripe mangoes and want to know the price. What would you say?", options: [S1.r, "Bhaiya, yeh kya hai?", "Bhaiya, yeh kaisa hai?"], answer: S1.r },
+  { id: "B_speak_ask", skill: "speak", type: "speak", move: "ask_price", prompt: "You're pointing at some tomatoes. How would you ask the price?", situation: "A male vegetable seller; the learner is pointing at tomatoes and should ask the price." },
+  { id: "B_speak_less", skill: "speak", type: "speak", move: "bargain", prompt: "He says onions are ₹60 a kilo. That's too much! Ask him to make it a little cheaper.", situation: "A male vegetable seller quoted 60 rupees a kilo for onions; the learner should ask for a lower price." },
 ];
 
 // A 1-minute check the next day, to see if it stuck.
 const RECALL = [
   { id: "R_listen", skill: "listen", type: "listen", audio: S2, prompt: "What does this mean?", options: MEANINGS, answer: S2.en },
-  { id: "R_read", skill: "read", type: "choose", prompt: "The price sounds fair. You want to buy. What do you say?", options: [S3.r, S1.r, "Bhaiya, yeh kaisa hai?"], answer: S3.r },
-  { id: "R_speak", skill: "speak", type: "speak", move: "ask_price", prompt: "You're pointing at some carrots. Ask the price.", situation: "A male vegetable seller; the learner points at carrots and should ask the price." },
+  { id: "R_read", skill: "read", type: "choose", prompt: "The price sounds fair and you want to buy. What would you say?", options: [S3.r, S1.r, "Bhaiya, yeh kaisa hai?"], answer: S3.r },
+  { id: "R_speak", skill: "speak", type: "speak", move: "ask_price", prompt: "You're pointing at some carrots. How would you ask the price?", situation: "A male vegetable seller; the learner points at carrots and should ask the price." },
 ];
 
 // ---------- The shop: uses only the three sentences ----------
@@ -74,7 +77,7 @@ const SHOP = {
   turns: [
     { move: "ask_price", hint: S1, task: "Point at the tomatoes and ask the price.",
       reply: { r: "Chaalees rupaye kilo.", d: "चालीस रुपये किलो।", en: "₹40 a kilo." } },
-    { move: "bargain", hint: S2, task: "₹40 is a bit high. Ask him to make it a little less.",
+    { move: "bargain", hint: S2, task: "₹40 feels a bit much. Ask him to make it a little cheaper.",
       reply: { r: "Achha, aapke liye tees rupaye.", d: "अच्छा, आपके लिए तीस रुपये।", en: "Okay, ₹30 for you." } },
     { move: "accept", hint: S3, task: "₹30 is fair. Tell him you'll take it.",
       reply: { r: "Ye lijiye, phir aaiyega!", d: "ये लीजिए, फिर आइएगा!", en: "Here you go. Come again!" } },

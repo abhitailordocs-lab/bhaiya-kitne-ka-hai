@@ -35,7 +35,7 @@
     const off = document.body.classList.toggle("no-deva");
     $toggle.setAttribute("aria-pressed", String(!off));
     localStorage.setItem("bhaiya-deva", off ? "off" : "on");
-    toast(off ? "Hindi script hidden" : "Hindi script shown under each line");
+    toast(off ? "Hiding the Hindi script" : "Showing the Hindi script too");
     log("toggle_script", { on: !off });
   };
 
@@ -100,7 +100,7 @@
       const url = await getAudio(line, slow);
       player.src = url; await player.play();
     } catch {
-      if (!("speechSynthesis" in window)) { toast("Audio isn't available on this device"); done && done(); return; }
+      if (!("speechSynthesis" in window)) { toast("Sound isn't working on this device"); done && done(); return; }
       const u = new SpeechSynthesisUtterance(line.d); u.lang = "hi-IN"; u.rate = slow ? 0.6 : 0.9;
       const v = speechSynthesis.getVoices().find((x) => (x.lang || "").toLowerCase().startsWith("hi")); if (v) u.voice = v;
       u.onend = () => { const f = onEnded; onEnded = null; f && f(); };
@@ -148,8 +148,8 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   function speakBox({ onReady = enableNext } = {}) {
     const wrap = h(`<div class="speak">
-      ${SR ? `<button class="mic" aria-label="Tap and speak">${ic("mic")}</button><div class="mic-label">Tap the mic and speak</div><div class="or"><span>or type it</span></div>` : `<div class="note">Your browser can't use the mic, so type it in English letters.</div>`}
-      <input class="text-in" type="text" autocomplete="off" autocapitalize="sentences" placeholder="Type it in English letters" />
+      ${SR ? `<button class="mic" aria-label="Tap and speak">${ic("mic")}</button><div class="mic-label">Tap the mic and say it</div><div class="or"><span>or type it</span></div>` : `<div class="note">The mic doesn't work in this browser, so just type your answer.</div>`}
+      <input class="text-in" type="text" autocomplete="off" autocapitalize="sentences" placeholder="Type it here in English letters" />
       <div class="heard" hidden></div>
     </div>`);
     const input = wrap.querySelector(".text-in"), heard = wrap.querySelector(".heard"), mic = wrap.querySelector(".mic"), label = wrap.querySelector(".mic-label");
@@ -163,20 +163,20 @@
         if (rec) { rec.stop(); return; }
         try {
           rec = new SR(); rec.lang = "hi-IN"; rec.interimResults = false; rec.maxAlternatives = 3; got = false;
-          mic.classList.add("listening"); label.textContent = "Listening… tap again to stop";
+          mic.classList.add("listening"); label.textContent = "Listening… tap again when you're done";
           rec.onresult = (e) => {
             got = true; alts = Array.from(e.results[0]).map((a) => a.transcript);
             input.value = alts[0] || "";
-            heard.hidden = false; heard.className = "heard"; heard.textContent = `We heard “${alts[0] || "…"}”. You can fix it before checking.`;
+            heard.hidden = false; heard.className = "heard"; heard.textContent = `We heard “${alts[0] || "…"}”. If that's not right, just fix it below.`;
             onReady(!!input.value.trim());
           };
           rec.onerror = (e) => {
             got = true;
-            fail(e.error === "not-allowed" || e.error === "service-not-allowed" ? "The mic is blocked in this browser. Type your answer below instead." : "The mic didn't work this time. Try again, or type it below.");
+            fail(e.error === "not-allowed" || e.error === "service-not-allowed" ? "Your mic is blocked here. No problem, just type your answer below." : "That didn't work. Try the mic again, or just type it below.");
           };
-          rec.onend = () => { rec = null; mic.classList.remove("listening"); label.textContent = "Tap the mic and speak"; if (!got) fail("We didn't catch that. Try again, or type it below."); };
+          rec.onend = () => { rec = null; mic.classList.remove("listening"); label.textContent = "Tap the mic and say it"; if (!got) fail("We didn't catch that. Try again, or just type it below."); };
           rec.start(); log("mic_start");
-        } catch { rec = null; mic.classList.remove("listening"); fail("The mic isn't available here. Type your answer below."); }
+        } catch { rec = null; mic.classList.remove("listening"); fail("The mic doesn't work here, so just type your answer below."); }
       };
     }
     wrap.texts = () => { const typed = input.value.trim(); return alts.length && alts[0] === typed ? alts : [typed]; };
@@ -207,7 +207,7 @@
       <div class="fb-head">${ic(good ? "check" : "rotate-ccw")}<b>${good ? "That's right!" : "Not quite"}</b></div>
       ${text ? `<p>${esc(text)}</p>` : ""}
     </div>`);
-    if (model) { el.appendChild(h(`<div class="fb-label">${good ? "You can also say it like this" : "Say it like this"}</div>`)); el.appendChild(hindiLine(model, { meaning: false })); }
+    if (model) { el.appendChild(h(`<div class="fb-label">${good ? "Hear it once more" : "Try saying it like this"}</div>`)); el.appendChild(hindiLine(model, { meaning: false })); }
     return el;
   }
 
@@ -237,12 +237,12 @@
     const back = S.completedAt && Date.now() - S.completedAt > 6 * 3600 * 1000;
     add(`<div class="hero">
       <div class="stall" aria-hidden="true">${ic("shopping-basket")}</div>
-      <h1>Just moved to a Hindi-speaking city?</h1>
-      <p class="lead">In about 7 minutes, you'll be able to ask a shopkeeper the price, bargain, and buy, all in Hindi.</p>
+      <h1>New to a Hindi-speaking city?</h1>
+      <p class="lead">Let's get you buying vegetables in Hindi. It takes about 7 minutes.</p>
     </div>`);
     if (back) {
-      add(`<div class="card"><b>Welcome back!</b><p class="muted">Take a 1-minute check to see what you still remember.</p></div>`);
-      setBottom({ label: "Take the 1-minute check", onClick: () => { S.recall = {}; go("recall"); } }, { label: "Start over", onClick: begin });
+      add(`<div class="card"><b>Welcome back!</b><p class="muted">Want to see if your Hindi stuck? It's just 3 quick questions.</p></div>`);
+      setBottom({ label: "Let's check", onClick: () => { S.recall = {}; go("recall"); } }, { label: "Start over", onClick: begin });
     } else setBottom({ label: "Let's start", onClick: begin });
     function begin() { S = { ...fresh(), sid: S.sid, startedAt: Date.now() }; log("start", { order: S.order, lang: "English", ua: navigator.userAgent.slice(0, 80) }); go("confPre"); }
     prefetch([PRE()[0].audio]);
@@ -250,9 +250,9 @@
 
   // ---------------- confidence (asked before and after) ----------------
   function confidence(field, next) {
-    add(`<h2>How confident do you feel asking a price in Hindi today?</h2>`);
-    const labels = ["Not at all", "A little", "Somewhat", "Quite", "Very"];
-    add(options(labels.map((l, k) => `${k + 1}. ${l}`), (txt) => { S[field] = parseInt(txt, 10); enableNext(true); }));
+    add(`<h2>${field === "confPre" ? "How sure do you feel about asking a price in Hindi right now?" : "And how sure do you feel now?"}</h2>`);
+    const labels = ["Not sure at all", "A little sure", "Somewhat sure", "Pretty sure", "Very sure"];
+    add(options(labels, (txt) => { S[field] = labels.indexOf(txt) + 1; enableNext(true); }));
     setBottom({ label: "Continue", disabled: !S[field], onClick: next });
   }
   function confPre() { setProgress(-1); confidence("confPre", () => go("preIntro")); }
@@ -262,11 +262,11 @@
     setProgress(-1);
     add(`<div class="intro">
       <div class="intro-ic" aria-hidden="true">${ic("clipboard-check")}</div>
-      <h2>First, a quick check</h2>
-      <p class="lead">6 short questions. No marks, and we won't show right or wrong. It just tells us where to start.</p>
-      <p class="muted">Don't know an answer? Tap “I'm not sure”. That's useful too.</p>
+      <h2>First, let's see what you already know</h2>
+      <p class="lead">Just 6 quick questions, so we know where to begin. Getting them wrong is totally fine.</p>
+      <p class="muted">Don't know one? Just tap “I'm not sure”.</p>
     </div>`);
-    setBottom({ label: "Start the check", onClick: () => go("pre") });
+    setBottom({ label: "Start", onClick: () => go("pre") });
   }
 
   // ---------------- tests (quick check, final check, recall): no right/wrong shown ----------------
@@ -284,7 +284,7 @@
     let picked = null;
 
     if (item.type === "listen") {
-      add(`<h2>Listen</h2>`);
+      add(`<h2>Listen to this</h2>`);
       add(audioCard(item.audio));
       add(`<p class="q">${esc(item.prompt)}</p>`);
       add(options(shuffle(item.options), (t) => { picked = t; enableNext(true); }, { notSure: true }));
@@ -292,7 +292,7 @@
       add(`<h2>${esc(item.prompt)}</h2>`);
       add(options(shuffle(item.options), (t) => { picked = t; enableNext(true); }, { notSure: true }));
     } else {
-      add(`<h2>Say it in Hindi</h2>`);
+      add(`<h2>Now say it in Hindi</h2>`);
       add(`<p class="q">${esc(item.prompt)}</p>`);
       const box = add(speakBox());
       setBottom({ label: "Next", disabled: true, onClick: () => {
@@ -326,7 +326,7 @@
     return { by, total, of: set.length };
   }
   const frac = (sc) => ({ total: sc.total / sc.of, ...Object.fromEntries(Object.entries(sc.by).map(([k, [c, n]]) => [k, c / n])) });
-  const SKILL_NAMES = { listen: "Understanding by ear", read: "Picking the right sentence", speak: "Saying it yourself" };
+  const SKILL_NAMES = { listen: "Listening", read: "Reading", speak: "Speaking" };
 
   // ---------------- 3. Starting point: one line, details on tap ----------------
   async function start() {
@@ -336,13 +336,13 @@
     S.preScore = sc; save();
     log("pre_done", { by: sc.by, total: sc.total });
     $app.innerHTML = "";
-    const line = sc.total <= 1 ? "You're starting fresh. That's exactly who this is for." : sc.total <= 4 ? "You know a little already. We'll build on it." : "You already know a lot. This will be quick.";
+    const line = sc.total <= 1 ? "You're starting from zero. Perfect, this was made for you." : sc.total <= 4 ? "You know a bit already. Nice!" : "You already know quite a lot! This will be quick.";
     add(`<div class="intro">
       ${sc.total ? `<div class="score-big">${sc.total}<span> of ${sc.of}</span></div>` : `<div class="intro-ic" aria-hidden="true">${ic("sprout")}</div>`}
       <h2>${line}</h2>
-      <p class="lead">Next, you'll learn 3 sentences. They're all you need at a vegetable stall.</p>
+      <p class="lead">Next, you'll learn 3 sentences. With just these, you can buy vegetables at any stall.</p>
     </div>`);
-    add(detailsBlock("See your answers by skill", sc.by));
+    add(detailsBlock("See how you did", sc.by));
     setBottom({ label: "Start learning", onClick: () => go("learn") });
     prefetch(SENTENCES);
   }
@@ -366,8 +366,8 @@
     const next = () => go("learn", S.i + 1);
 
     if (kind === "meet") {
-      add(`<h2>${n === 1 ? "How to ask the price" : n === 2 ? "How to ask for a lower price" : "How to say yes and buy"}</h2>`);
-      const hintLine = add(`<p class="muted">Listen first. The words will appear after.</p>`);
+      add(`<h2>${n === 1 ? "How to ask the price" : n === 2 ? "How to ask for a discount" : "How to say “I'll take it”"}</h2>`);
+      const hintLine = add(`<p class="muted">Tap and listen first. You'll see the words after.</p>`);
       const reveal = h(`<div class="reveal" hidden></div>`);
       add(audioCard(s, { onFirstEnd: () => { reveal.hidden = false; reveal.classList.add("in"); hintLine.remove(); enableNext(true); } }));
       reveal.appendChild(hindiLine(s, { big: true, play: false }));
@@ -377,20 +377,20 @@
       add(reveal);
       setBottom({ label: "Continue", disabled: true, onClick: next });
       // If sound can't play on this device, don't trap the learner.
-      const skip = add(`<button class="link-btn subtle">Can't play sound? Show the words</button>`);
+      const skip = add(`<button class="link-btn subtle">No sound? Show me the words</button>`);
       reveal.addEventListener("animationstart", () => skip.remove(), { once: true });
       skip.onclick = () => { reveal.hidden = false; hintLine.remove(); enableNext(true); skip.remove(); };
       return;
     }
 
     if (kind === "build") {
-      add(`<h2>Put the words in order</h2>`);
-      add(`<p class="muted">${esc(s.en)}</p>`);
-      const line = add(`<div class="build-line" aria-live="polite"><span class="ph">Tap the words below</span></div>`);
+      add(`<h2>Now build the sentence</h2>`);
+      add(`<p class="muted">It means: “${esc(s.en)}”</p>`);
+      const line = add(`<div class="build-line" aria-live="polite"><span class="ph">Tap the words in the right order</span></div>`);
       const bank = add(`<div class="bank"></div>`);
       let built = [];
       const draw = () => {
-        line.innerHTML = built.length ? "" : `<span class="ph">Tap the words below</span>`;
+        line.innerHTML = built.length ? "" : `<span class="ph">Tap the words in the right order</span>`;
         built.forEach((w, k) => { const t = h(`<button class="tile in">${esc(w)}</button>`); t.onclick = () => { built.splice(k, 1); draw(); }; line.appendChild(t); });
         [...bank.children].forEach((t) => { t.disabled = built.filter((x) => x === t.dataset.w).length >= Number(t.dataset.n); });
         enableNext(built.length === s.tiles.length);
@@ -401,7 +401,7 @@
         const ok = built.join(" ") === s.tiles.join(" ");
         log("lesson_check", { s: s.key, kind, ok });
         [...bank.children].forEach((t) => (t.disabled = true)); line.querySelectorAll("button").forEach((t) => (t.disabled = true));
-        add(feedbackCard(ok, ok ? "" : (s.careful && built.some((w) => s.decoys.includes(w)) ? s.careful : "The order is a little different."), ok ? null : s));
+        add(feedbackCard(ok, ok ? "" : (s.careful && built.some((w) => s.decoys.includes(w)) ? s.careful : "Close! The words just go in a different order."), ok ? null : s));
         if (ok) speak(s);
         setBottom({ label: "Continue", onClick: next });
       } });
@@ -411,7 +411,7 @@
     // say
     const showText = !S.preScore || S.preScore.by.speak[0] === 0;
     add(`<h2>Now say it out loud</h2>`);
-    add(`<p class="q">${esc(s.when.split(".")[0])}. What do you say?</p>`);
+    add(`<p class="q">${esc(s.sayPrompt)}</p>`);
     const model = h(`<div></div>`); model.appendChild(hindiLine(s, { meaning: false }));
     if (showText) add(model);
     else { const b = add(`<button class="link-btn">${ic("eye")} Show me the sentence</button>`); b.onclick = () => { b.replaceWith(model); S.hints++; save(); log("hint", { s: s.key }); }; }
@@ -432,11 +432,11 @@
     setProgress(2, 0, 3);
     add(`<div class="intro">
       <div class="intro-ic saffron" aria-hidden="true">${ic("store")}</div>
-      <h2>Your turn at the stall</h2>
-      <p class="lead">Ramesh bhaiya sells vegetables near your PG. Buy some tomatoes from him, using your 3 sentences.</p>
-      <p class="muted">He'll answer in Hindi. We'll show you what he means.</p>
+      <h2>Time to try it for real</h2>
+      <p class="lead">Ramesh bhaiya sells vegetables near your PG. Let's buy some tomatoes from him using your 3 sentences.</p>
+      <p class="muted">He'll reply in Hindi, but we'll tell you what he means.</p>
     </div>`);
-    setBottom({ label: "Go to the stall", onClick: () => { S.shopTries = 0; go("shop"); } });
+    setBottom({ label: "Let's go", onClick: () => { S.shopTries = 0; go("shop"); } });
     prefetch(SHOP.turns.map((t) => t.reply));
   }
   function shop() {
@@ -449,7 +449,7 @@
     const hintSlot = add(`<div></div>`);
     const showHint = () => { hintSlot.innerHTML = ""; hintSlot.appendChild(hindiLine(turn.hint, { meaning: false })); };
     if (S.shopTries >= 2) showHint();
-    else { const b = h(`<button class="link-btn">${ic("eye")} Need help? Show me the sentence</button>`); b.onclick = () => { showHint(); S.hints++; save(); log("hint", { shop: S.i }); }; hintSlot.appendChild(b); }
+    else { const b = h(`<button class="link-btn">${ic("eye")} Stuck? Show me the sentence</button>`); b.onclick = () => { showHint(); S.hints++; save(); log("hint", { shop: S.i }); }; hintSlot.appendChild(b); }
     const box = add(speakBox());
     setBottom({ label: "Check", disabled: true, onClick: async () => {
       const btn = document.getElementById("nextBtn"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Checking…`;
@@ -486,8 +486,8 @@
     add(`<div class="win">
       <div class="burst" aria-hidden="true">${"<i></i>".repeat(12)}</div>
       <div class="price-drop"><s>₹40</s><span>₹30</span></div>
-      <h1>You just bought tomatoes in Hindi, and saved ₹10!</h1>
-      <p class="lead">Ask the price, ask for less, say yes. That's the whole conversation.</p>
+      <h1>You just bought tomatoes in Hindi, and got ₹10 off!</h1>
+      <p class="lead">That's really all it takes at any vegetable stall.</p>
     </div>`);
     setBottom({ label: "Continue", onClick: () => go(S.completedAt ? "results" : "postIntro") });
   }
@@ -497,10 +497,10 @@
     setProgress(3, 0, 6);
     add(`<div class="intro">
       <div class="intro-ic" aria-hidden="true">${ic("flag")}</div>
-      <h2>Last step: the final check</h2>
-      <p class="lead">6 questions like the first check, in new situations. Let's see how far you've come.</p>
+      <h2>One last check</h2>
+      <p class="lead">Same kind of questions as the start, just new situations. Let's see how much you've picked up.</p>
     </div>`);
-    setBottom({ label: "Start the final check", onClick: () => go("post") });
+    setBottom({ label: "Start", onClick: () => go("post") });
     prefetch(POST().filter((q) => q.audio).map((q) => q.audio));
   }
   function confPost() { setProgress(3, 6, 6); confidence("confPost", () => go("results")); }
@@ -514,17 +514,17 @@
     $app.innerHTML = "";
     if (!S.completedAt) { S.completedAt = Date.now(); save(); log("complete", { order: S.order, lang: "English", tl: "en", pre: frac(pre), post: frac(post), confPre: S.confPre, confPost: S.confPost, hints: S.hints, mins: Math.round((Date.now() - S.startedAt) / 60000) }); }
     const up = post.total - pre.total;
-    const head = post.total >= 5 ? "You can now shop in Hindi." : up > 0 ? "You're getting there." : "Let's go over it once more.";
+    const head = post.total >= 5 ? "You can shop in Hindi now!" : up > 0 ? "You're getting there!" : "Let's go over it one more time.";
     add(`<h1 class="res-head">${head}</h1>`);
     add(`<div class="compare">
       <div class="cmp-row"><span class="cmp-label">At the start</span><div class="cmp-bar before"><i style="width:${(pre.total / pre.of) * 100}%"></i></div><b>${pre.total} of ${pre.of}</b></div>
       <div class="cmp-row"><span class="cmp-label">Now</span><div class="cmp-bar now"><i style="width:${(post.total / post.of) * 100}%"></i></div><b>${post.total} of ${post.of}</b></div>
     </div>`);
-    add(detailsBlock("See the change by skill", post.by, pre.by));
+    add(detailsBlock("See what improved", post.by, pre.by));
     const kit = add(`<div class="card kit"><div class="kit-title">Your 3 sentences</div></div>`);
     SENTENCES.forEach((s) => kit.appendChild(hindiLine(s)));
-    add(`<p class="muted center">Come back tomorrow for a 1-minute check, to make sure it stuck.</p>`);
-    setBottom({ label: "Practise at the stall again", onClick: () => { S.shopTries = 0; go("shop", 0); } });
+    add(`<p class="muted center">Come back tomorrow for a quick 1-minute check, to see if it stuck.</p>`);
+    setBottom({ label: "Go to the stall again", onClick: () => { S.shopTries = 0; go("shop", 0); } });
   }
 
   function recallDone() {
@@ -533,10 +533,10 @@
     scoreOf("recall").then((sc) => {
       $app.innerHTML = "";
       log("recall", { score: frac(sc), hoursSince: S.completedAt ? Math.round((Date.now() - S.completedAt) / 3600000) : null });
-      add(`<div class="intro"><div class="score-big">${sc.total}<span> of ${sc.of}</span></div><h2>${sc.total === sc.of ? "It stuck. Nice work!" : "Almost. A quick look at your sentences will help."}</h2></div>`);
+      add(`<div class="intro"><div class="score-big">${sc.total}<span> of ${sc.of}</span></div><h2>${sc.total === sc.of ? "You still remember it all. Nice!" : "Almost there! Have a quick look at your sentences."}</h2></div>`);
       const kit = add(`<div class="card kit"><div class="kit-title">Your 3 sentences</div></div>`);
       SENTENCES.forEach((s) => kit.appendChild(hindiLine(s)));
-      setBottom({ label: "Practise at the stall", onClick: () => { S.shopTries = 0; go("shop", 0); } });
+      setBottom({ label: "Go to the stall", onClick: () => { S.shopTries = 0; go("shop", 0); } });
     });
   }
 

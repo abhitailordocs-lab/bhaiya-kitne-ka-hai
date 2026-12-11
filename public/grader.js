@@ -24,14 +24,14 @@ function ruleGrade(expected, situation, texts) {
   let better = MOVE_LINE[exp[0]];
   if (exp[0] === "ask_price" && female) better = PHRASES.askDidi;
   if (correct) {
-    feedback = "Nice, that works.";
+    feedback = "Nicely said.";
     if (best === "ask_price" && female && /bhaiya/.test(t0)) feedback = "That asks the price. Since she's a woman, say “Didi” instead of “Bhaiya”.";
-    if (best === "ask_price" && !/bhaiya|didi/.test(t0)) feedback = "That asks the price. Adding “Bhaiya” or “Didi” makes it sound friendly and natural.";
+    if (best === "ask_price" && !/bhaiya|didi/.test(t0)) feedback = "That works! Starting with “Bhaiya” makes it sound friendlier.";
   } else {
-    const said = { ask_total: "That asks for the total bill.", bargain: "That asks for a lower price.", accept: "That accepts the price.", ask_price: "That asks the price." }[best];
-    if (/kaisa|kaise/.test(t0)) feedback = "“Kaisa” means “how / what kind”, so this asks what it's like, not the price. Use “kitne ka hai”.";
-    else if (/\bkya hai\b/.test(t0)) feedback = "“Kya hai?” means “what is it?”. To ask the price, use “kitne ka hai”.";
-    else feedback = (said ? said + " " : "Not quite. ") + "Try the line below.";
+    const said = { ask_total: "That asks for the total bill.", bargain: "That's asking for a discount.", accept: "That's saying yes to the price.", ask_price: "That's asking the price." }[best];
+    if (/kaisa|kaise/.test(t0)) feedback = "“Kaisa” means “how is it”, so you're asking what it's like, not the price. Use “kitne ka hai” instead.";
+    else if (/\bkya hai\b/.test(t0)) feedback = "“Kya hai?” means “what is it?”. For the price, use “kitne ka hai”.";
+    else feedback = (said ? said + " " : "") + "Try saying the line below.";
   }
   return { move: best, correct, feedback, better };
 }
